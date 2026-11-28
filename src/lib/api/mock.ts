@@ -3,6 +3,7 @@ import type { RawResponse } from './client'
 import { queryMockProducts, getMockProduct } from './mockProducts'
 import { mockChatRoute, MOCK_POINTS } from './mockChat'
 import { mockProfileRoute } from './mockProfile'
+import { mockAdminRoute } from './mockAdmin'
 
 const wait = (ms = 600) => new Promise((r) => setTimeout(r, ms))
 
@@ -27,6 +28,8 @@ export async function mockRequest(method: string, path: string, raw: unknown): P
   if (prof) return res(prof.status, prof.message, { data: prof.data, code: prof.code })
   const chat = mockChatRoute(method, path, raw)
   if (chat) return res(chat.status, chat.message, { data: chat.data, code: chat.code })
+  const admin = mockAdminRoute(method, path, raw)
+  if (admin) return res(admin.status, admin.message, { data: admin.data, code: admin.code })
 
   const detail = path.match(/^\/products\/([^/?]+)/)
   if (method === 'GET' && detail) {
@@ -68,14 +71,21 @@ export async function mockRequest(method: string, path: string, raw: unknown): P
       if (email.startsWith('blokir@')) return res(403, 'Akun diblokir', { code: 'BLOCKED' })
       if (email.startsWith('salah@') || b.password !== 'password123')
         return res(401, 'Email atau kata sandi salah', { code: 'INVALID_CREDENTIALS' })
+      const isAdmin = email === 'admin@mail.unpad.ac.id' || email.startsWith('admin')
       return res(200, 'Login berhasil', {
         data: {
-          token: 'mock-token-abc',
-          user: {
-            user_id: 'mock-user-1', nama_lengkap: 'Mahasiswa Mock', npm: '140810240001',
-            email_kampus: email, program_studi: 'Teknik Informatika', fakultas: 'FMIPA',
-            role: 'user', status_verifikasi: 'verified', tanggal_registrasi: '2026-11-01T00:00:00Z',
-          },
+          token: isAdmin ? 'mock-admin-token-xyz' : 'mock-token-abc',
+          user: isAdmin
+            ? {
+                user_id: 'admin-mock-1', nama_lengkap: 'Admin Portal JatiLapak', npm: '140810240084',
+                email_kampus: email, program_studi: 'Teknik Informatika', fakultas: 'FMIPA',
+                role: 'admin', status_verifikasi: 'verified', tanggal_registrasi: '2026-09-13T00:00:00Z',
+              }
+            : {
+                user_id: 'mock-user-1', nama_lengkap: 'Mahasiswa Mock', npm: '140810240001',
+                email_kampus: email, program_studi: 'Teknik Informatika', fakultas: 'FMIPA',
+                role: 'user', status_verifikasi: 'verified', tanggal_registrasi: '2026-11-01T00:00:00Z',
+              },
         },
       })
     }

@@ -4,11 +4,11 @@ tags:
   - name: Chat
 info:
   title: JatiLapak Chat WebSocket
-  version: 0.1.0
+  version: 1.7.0
   description: |
     Protokol WebSocket untuk chat real-time JatiLapak.
 
-    Status: `planned` (belum diimplementasikan).
+    Status: `implemented` (REST + WebSocket berjalan; hub single instance).
 
     Aturan utama:
     - Klien terhubung ke `/ws/chat/{room_id}`.
@@ -23,7 +23,7 @@ info:
   license:
     name: Proprietary
     url: https://jatilapak.example/license
-  x-status: planned
+  x-status: implemented
 servers:
   local:
     url: localhost:3030

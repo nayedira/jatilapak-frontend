@@ -6,7 +6,7 @@ export function devAutoLogin() {
     import.meta.env.DEV &&
     import.meta.env.VITE_USE_MOCK === 'true' &&
     import.meta.env.VITE_DEV_AUTOLOGIN === 'true'
-  if (!on || authSession.token()) return
+  if (!on || authSession.token() || authSession.wasLoggedOut()) return
 
   authSession.save('dev-token', {
     user_id: 'dev-user',

@@ -32,7 +32,10 @@ export default function SplashPage() {
   const moved = useRef(false)
 
   useEffect(() => {
-    if (authSession.token()) { navigate('/home', { replace: true }); return }
+    if (authSession.token()) {
+      navigate(authSession.user()?.role === 'admin' ? '/admin' : '/home', { replace: true })
+      return
+    }
     if (!intro) return
     const t = setTimeout(() => setIntro(false), 1500)
     return () => clearTimeout(t)

@@ -16,6 +16,13 @@ import ProfileEditPage from './pages/ProfileEditPage'
 import MyListingsPage from './pages/MyListingsPage'
 import ReviewsPage from './pages/ReviewsPage'
 import HelpPage from './pages/HelpPage'
+import RequireAdmin from './components/RequireAdmin'
+import AdminOverviewPage from './pages/admin/AdminOverviewPage'
+import AdminReportsPage from './pages/admin/AdminReportsPage'
+import AdminTransactionsPage from './pages/admin/AdminTransactionsPage'
+import AdminListingsPage from './pages/admin/AdminListingsPage'
+import AdminUsersPage from './pages/admin/AdminUsersPage'
+import AdminSettingsPage from './pages/admin/AdminSettingsPage'
 
 export default function App() {
   return (
@@ -36,6 +43,14 @@ export default function App() {
       <Route path="/profil/lapak" element={<RequireAuth><MyListingsPage /></RequireAuth>} />
       <Route path="/profil/ulasan" element={<RequireAuth><ReviewsPage /></RequireAuth>} />
       <Route path="/bantuan" element={<RequireAuth><HelpPage /></RequireAuth>} />
+
+      {/* Portal Moderasi Admin */}
+      <Route path="/admin" element={<RequireAdmin><AdminOverviewPage /></RequireAdmin>} />
+      <Route path="/admin/laporan" element={<RequireAdmin><AdminReportsPage /></RequireAdmin>} />
+      <Route path="/admin/transaksi" element={<RequireAdmin><AdminTransactionsPage /></RequireAdmin>} />
+      <Route path="/admin/lapak" element={<RequireAdmin><AdminListingsPage /></RequireAdmin>} />
+      <Route path="/admin/pengguna" element={<RequireAdmin><AdminUsersPage /></RequireAdmin>} />
+      <Route path="/admin/pengaturan" element={<RequireAdmin><AdminSettingsPage /></RequireAdmin>} />
     </Routes>
   )
 }

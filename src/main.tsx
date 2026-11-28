@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { devAutoLogin } from './lib/devAutoLogin'
 import App from './App'
 import './index.css'
+import './styles/admin.css'
 
 devAutoLogin()
 

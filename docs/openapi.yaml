@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: JatiLapak API
-  version: 0.1.0
+  version: 1.7.0
   description: |
     Kontrak API JatiLapak (COD Aja) versi 1.
 
@@ -16,7 +16,7 @@ info:
 
     Base path versi: `/api/v1`. Endpoint operasional `GET /health` tidak memakai versi.
     Path lama `/api/auth/*` dipertahankan sebagai alias deprecated.
-    Ringkasan perubahan dari dokumen lama: `CONTEXT/API_CHANGELOG.md`.
+    Ringkasan perubahan dari dokumen lama: `docs/API_CHANGELOG.md`.
   contact:
     name: Tim Backend JatiLapak
   license:
@@ -84,8 +84,6 @@ paths:
                 data:
                   status: ok
                   database: ok
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -94,9 +92,9 @@ paths:
       tags: [Auth]
       summary: Registrasi akun baru dan kirim OTP
       operationId: registerUser
-      x-status: pending-migration
+      x-status: implemented
       x-legacy-path: /api/auth/register
-      x-notes: Path v1 belum aktif di backend; alias legacy tersedia. Field `code` pada error belum diimplementasikan.
+      x-notes: Path v1 aktif; alias `/api/auth/register` menambahkan header Deprecation. Rate limit 5/jam per IP dan 3/jam per email.
       requestBody:
         required: true
         content:
@@ -129,6 +127,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -137,9 +137,9 @@ paths:
       tags: [Auth]
       summary: Verifikasi kode OTP email kampus
       operationId: verifyOtp
-      x-status: pending-migration
+      x-status: implemented
       x-legacy-path: /api/auth/verify-otp
-      x-notes: Tidak mengembalikan token. Token hanya diterbitkan oleh login. Field `code` belum diimplementasikan.
+      x-notes: Tidak mengembalikan token. Token hanya diterbitkan oleh login. Rate limit 10/menit per email; 5 percobaan salah per OTP dihitung di database.
       requestBody:
         required: true
         content:
@@ -178,7 +178,7 @@ paths:
       tags: [Auth]
       summary: Kirim ulang OTP dengan aturan cooldown
       operationId: resendOtp
-      x-status: pending-migration
+      x-status: implemented
       x-legacy-path: /api/auth/resend-otp
       x-notes: Respons sukses tidak memiliki field `data`. Pesan generik untuk mencegah enumerasi email.
       requestBody:
@@ -216,9 +216,9 @@ paths:
       tags: [Auth]
       summary: Login dan terbitkan JWT
       operationId: loginUser
-      x-status: pending-migration
+      x-status: implemented
       x-legacy-path: /api/auth/login
-      x-notes: Kredensial salah dan email tidak terdaftar memakai pesan yang sama. Field `code` belum diimplementasikan.
+      x-notes: Kredensial salah dan email tidak terdaftar memakai pesan yang sama. Rate limit 10/menit per IP dan 5/menit per email.
       requestBody:
         required: true
         content:
@@ -257,6 +257,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -265,7 +267,7 @@ paths:
       tags: [Profile]
       summary: Ambil profil pengguna terverifikasi
       operationId: getMyProfile
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       responses:
@@ -279,13 +281,15 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     put:
       tags: [Profile]
       summary: Perbarui profil dan preferensi kontak
       operationId: updateMyProfile
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -311,6 +315,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -319,7 +325,7 @@ paths:
       tags: [Uploads]
       summary: Unggah satu gambar ke Cloudinary melalui backend
       operationId: uploadImage
-      x-status: planned
+      x-status: implemented
       x-notes: Endpoint tambahan di luar daftar API teknis, dipakai sebelum create/update produk dan bukti laporan.
       security:
         - bearerAuth: []
@@ -367,6 +373,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -375,7 +383,7 @@ paths:
       tags: [Products]
       summary: Daftar produk dengan filter dan pagination
       operationId: listProducts
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -399,13 +407,15 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
       tags: [Products]
       summary: Buat listing baru
       operationId: createProduct
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -437,6 +447,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -447,7 +459,7 @@ paths:
       tags: [Products]
       summary: Detail produk
       operationId: getProduct
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       responses:
@@ -461,13 +473,15 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     put:
       tags: [Products]
       summary: Perbarui listing milik sendiri
       operationId: updateProduct
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -491,13 +505,15 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
       tags: [Products]
       summary: Soft delete listing milik sendiri
       operationId: deleteProduct
-      x-status: planned
+      x-status: implemented
       x-notes: Mengisi deleted_at; data tidak dihapus permanen.
       security:
         - bearerAuth: []
@@ -514,6 +530,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -524,7 +542,7 @@ paths:
       tags: [Products]
       summary: Ubah status stok produk
       operationId: updateProductStatus
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -550,6 +568,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -558,7 +578,7 @@ paths:
       tags: [MeetingPoints]
       summary: Master titik temu COD aktif
       operationId: listMeetingPoints
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       responses:
@@ -570,6 +590,8 @@ paths:
                 $ref: '#/components/schemas/MeetingPointListResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -578,7 +600,7 @@ paths:
       tags: [Chat]
       summary: Daftar room milik pengguna
       operationId: listChatRooms
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -593,13 +615,15 @@ paths:
                 $ref: '#/components/schemas/ChatRoomListResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
       tags: [Chat]
       summary: Buka atau ambil room untuk produk
       operationId: openChatRoom
-      x-status: planned
+      x-status: implemented
       x-notes: Idempoten. Jika room sudah ada untuk product+buyer+seller, kembalikan room yang sama.
       security:
         - bearerAuth: []
@@ -632,6 +656,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -642,7 +668,7 @@ paths:
       tags: [Chat]
       summary: Riwayat pesan room (cursor pagination)
       operationId: listChatMessages
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -661,13 +687,15 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
       tags: [Chat]
       summary: Kirim pesan lewat REST (fallback WebSocket)
       operationId: sendChatMessage
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -706,7 +734,7 @@ paths:
       tags: [MeetingPoints]
       summary: Usulkan titik temu COD pada room
       operationId: proposeMeetingPoint
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -740,6 +768,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -751,7 +781,7 @@ paths:
       tags: [MeetingPoints]
       summary: Sepakati titik temu pada room
       operationId: agreeMeetingPoint
-      x-status: planned
+      x-status: implemented
       x-notes: Hanya satu titik Agreed per room; titik Agreed sebelumnya menjadi Rejected.
       security:
         - bearerAuth: []
@@ -772,6 +802,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -780,7 +812,7 @@ paths:
       tags: [Reviews]
       summary: Kirim rating dan ulasan setelah transaksi
       operationId: createReview
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -808,6 +840,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -818,7 +852,7 @@ paths:
       tags: [Reviews]
       summary: Daftar ulasan dan reputasi pengguna
       operationId: listUserReviews
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -833,6 +867,8 @@ paths:
                 $ref: '#/components/schemas/ReviewListResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -841,7 +877,7 @@ paths:
       tags: [Reports]
       summary: Kirim laporan pengguna atau produk
       operationId: createReport
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -879,7 +915,7 @@ paths:
       tags: [Admin]
       summary: Daftar laporan untuk moderasi
       operationId: listAdminReports
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -897,6 +933,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -907,7 +945,7 @@ paths:
       tags: [Admin]
       summary: Eksekusi aksi moderasi pada laporan
       operationId: moderateReport
-      x-status: planned
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:
@@ -935,6 +973,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -943,8 +983,8 @@ paths:
       tags: [Admin]
       summary: Ringkasan pola laporan dengan Gemini
       operationId: summarizeReportsWithAi
-      x-status: planned
-      x-notes: Sinkron dengan timeout 15 detik; kegagalan upstream 502/504. Bisa diubah menjadi async.
+      x-status: implemented
+      x-notes: Sinkron dengan timeout 15 detik; kegagalan upstream 502/504. Limit laporan opsional 1-100 (default 20). Rate limit 10/jam per admin. GEMINI_API_KEY kosong menghasilkan 503.
       security:
         - bearerAuth: []
       requestBody:
@@ -969,10 +1009,14 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '502':
           $ref: '#/components/responses/BadGateway'
         '504':
           $ref: '#/components/responses/GatewayTimeout'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1285,13 +1329,15 @@ components:
                 - Error Not Found
                 - Error Conflict
                 - Error Too Many Requests
+                - Error Payload Too Large
+                - Error Unsupported Media Type
                 - Internal Server Error
                 - Error Bad Gateway
                 - Error Gateway Timeout
                 - Error Service Unavailable
             response_code:
               type: integer
-              enum: [400, 401, 403, 404, 409, 429, 500, 502, 503, 504]
+              enum: [400, 401, 403, 404, 409, 413, 415, 429, 500, 502, 503, 504]
 
     ErrorCode:
       type: string
@@ -1311,6 +1357,7 @@ components:
         - OTP_ATTEMPTS_EXCEEDED
         - RESEND_COOLDOWN
         - RATE_LIMITED
+        - UNAUTHORIZED
         - NOT_FOUND
         - FORBIDDEN
         - NOT_PARTICIPANT
@@ -2106,7 +2153,9 @@ components:
           type: [string, 'null']
           format: uuid
         action_taken:
-          $ref: '#/components/schemas/ModerationAction'
+          oneOf:
+            - $ref: '#/components/schemas/ModerationAction'
+            - type: 'null'
         executed_at:
           type: [string, 'null']
           format: date-time
@@ -2152,6 +2201,12 @@ components:
         target_id:
           type: string
           format: uuid
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          description: Jumlah laporan terbaru yang dikirim ke Gemini. Total laporan tetap dihitung penuh.
     AiSummaryData:
       type: object
       required: [summary_text, patterns, recommended_actions, generated_at, model]

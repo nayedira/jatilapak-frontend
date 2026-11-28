@@ -1,6 +1,6 @@
 import type { AuthUser } from './api/types'
 
-const K = { email: 'jl_pending_email', token: 'jl_token', user: 'jl_user' }
+const K = { email: 'jl_pending_email', token: 'jl_token', user: 'jl_user', loggedOut: 'jl_logged_out' }
 
 export const pendingEmail = {
   set: (v: string) => sessionStorage.setItem(K.email, v),
@@ -10,6 +10,7 @@ export const pendingEmail = {
 
 export const authSession = {
   save(token: string, user: AuthUser) {
+    sessionStorage.removeItem(K.loggedOut)
     sessionStorage.setItem(K.token, token)
     sessionStorage.setItem(K.user, JSON.stringify(user))
   },
@@ -22,7 +23,9 @@ export const authSession = {
       return null
     }
   },
+  wasLoggedOut: () => sessionStorage.getItem(K.loggedOut) === '1',
   clear() {
+    sessionStorage.setItem(K.loggedOut, '1')
     sessionStorage.removeItem(K.token)
     sessionStorage.removeItem(K.user)
   },
