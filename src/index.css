@@ -804,3 +804,8 @@ a.tile-photo { text-decoration: none; }
 .mail-btn { background: #fff; color: #110e0f; }
 .hours { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.7rem; color: #4b5563; }
 .green-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+
+/* Nama kategori bisa sampai 20 karakter (mis. "Alat Tulis & Praktik") */
+.drawer-item { overflow-wrap: anywhere; }
+.chip { max-width: 100%; }
+.lf-hint { margin: 0; font-size: 0.75rem; color: #9a3412; }

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Clock, Search, X } from 'react-feather'
-import { CATEGORIES, listProducts, type Product } from '../lib/api/products'
+import { listProducts, type Product } from '../lib/api/products'
 import { recentSearches } from '../lib/recentSearches'
 import { useDebounce } from '../hooks/useDebounce'
+import { useCategories } from '../hooks/useCategories'
 
 function Highlight({ text, q }: { text: string; q: string }) {
   const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1
@@ -46,9 +47,8 @@ export default function SearchPage() {
     recentSearches.remove(t)
     setRecent(recentSearches.get())
   }
-
-  const catMatches = term ? CATEGORIES.filter((c) => c.toLowerCase().includes(term.toLowerCase())) : []
-
+  const { items: categories } = useCategories()
+  const catMatches = term ? categories.filter((c) => c.nama.toLowerCase().includes(term.toLowerCase())) : []
   return (
     <div className="app-shell">
       <header className="search-header">
@@ -84,7 +84,7 @@ export default function SearchPage() {
           )}
           <h2 className="section-title">Kategori Populer</h2>
           <div className="chip-row">
-            {CATEGORIES.map((c) => <button key={c} className="chip" onClick={() => goCategory(c)}>{c}</button>)}
+            {categories.map((c) => <button key={c.nama} className="chip" onClick={() => goCategory(c.nama)}>{c.nama}</button>)}
           </div>
         </div>
       ) : (
@@ -99,10 +99,10 @@ export default function SearchPage() {
             </li>
           ))}
           {catMatches.map((c) => (
-            <li key={c}>
-              <button className="suggest-row" onClick={() => goCategory(c)}>
+            <li key={c.nama}>
+              <button className="suggest-row" onClick={() => goCategory(c.nama)}>
                 <Search size={18} color="#110E0F" />
-                <span className="grow"><Highlight text={c} q={term} /></span>
+                <span className="grow"><Highlight text={c.nama} q={term} /></span>
                 <small>Kategori</small>
               </button>
             </li>

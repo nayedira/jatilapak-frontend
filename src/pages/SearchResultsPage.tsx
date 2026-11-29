@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, Search } from 'react-feather'
 import ProductTile from '../components/ProductTile'
@@ -6,8 +6,9 @@ import BottomSheet from '../components/BottomSheet'
 import OptionList from '../components/OptionList'
 import TextField from '../components/TextField'
 import Button from '../components/Button'
-import { CATEGORIES, type Condition } from '../lib/api/products'
+import { useCategories } from '../hooks/useCategories'
 import { useProductList } from '../hooks/useProductList'
+import type { Condition } from '../lib/api/products'
 
 type SheetKey = 'kategori' | 'harga' | 'kondisi' | 'sort' | null
 
@@ -21,7 +22,7 @@ const SORT = [
   { value: 'harga', label: 'Harga terendah' },
   { value: '-harga', label: 'Harga tertinggi' },
 ]
-const KATEGORI = [{ value: '', label: 'Semua' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]
+
 const nf = new Intl.NumberFormat('id-ID')
 const digits = (v: string) => v.replace(/\D/g, '')
 
@@ -65,6 +66,15 @@ export default function SearchResultsPage() {
   const maxPrice = params.get('max_price') ?? ''
   const sort = params.get('sort') ?? ''
 
+  const { items: categories, loading: catLoading } = useCategories()
+const kategoriOptions = useMemo(() => {
+  const opts = [{ value: '', label: 'Semua' }, ...categories.map((c) => ({ value: c.nama, label: c.nama }))]
+  // Kategori di URL yang sudah nonaktif tetap terlihat agar filter aktif tidak "hilang".
+  if (kategori && !catLoading && !opts.some((o) => o.value === kategori)) {
+    opts.push({ value: kategori, label: `${kategori} (nonaktif)` })
+  }
+  return opts
+  }, [categories, catLoading, kategori])
   const { items, meta, loading, loadingMore, error, hasMore, loadMore } = useProductList({
     q: q || undefined,
     kategori: kategori || undefined,
@@ -154,9 +164,9 @@ export default function SearchResultsPage() {
           <div className="popular">
             <h2 className="section-title">Kategori Populer</h2>
             <div className="chip-row">
-              {CATEGORIES.map((c) => (
-                <button key={c} className="chip solid"
-                  onClick={() => navigate(`/search/results?kategori=${encodeURIComponent(c)}`)}>{c}</button>
+              {categories.map((c) => (
+                <button key={c.nama} className="chip solid"
+                  onClick={() => navigate(`/search/results?kategori=${encodeURIComponent(c.nama)}`)}>{c.nama}</button>
               ))}
             </div>
           </div>
@@ -164,7 +174,7 @@ export default function SearchResultsPage() {
       )}
 
       <BottomSheet open={sheet === 'kategori'} title="Kategori" onClose={() => setSheet(null)}>
-        <OptionList value={kategori} options={KATEGORI} onPick={(v) => setFilter({ kategori: v })} />
+        <OptionList value={kategori} options={kategoriOptions} onPick={(v) => setFilter({ kategori: v })} />
       </BottomSheet>
       <BottomSheet open={sheet === 'kondisi'} title="Kondisi" onClose={() => setSheet(null)}>
         <OptionList value={kondisi} options={KONDISI} onPick={(v) => setFilter({ kondisi: v })} />
