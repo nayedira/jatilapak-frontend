@@ -3,6 +3,7 @@ import { ExternalLink, MapPin, Search, X } from 'react-feather'
 import { listMeetingPoints, type MeetingPoint } from '../lib/api/products'
 import { ApiError } from '../lib/api/client'
 import Button from './Button'
+import CodMap from './CodMap'
 
 interface Props {
   open: boolean
@@ -70,10 +71,16 @@ export default function CodSheet({ open, busy, onClose, onConfirm }: Props) {
           <Search size={16} color="#110E0F" />
         </div>
 
-        <div className="map-preview" role="img" aria-label="Peta sekitar kampus" style={{ marginBottom: 0 }}>
-          <div className="map-pin red"><MapPin size={16} color="#fff" /></div>
-          <div className="map-chip red">Sekitar kampus · radius 600 m</div>
-        </div>
+        <CodMap
+          className="compact"
+          points={shown.length > 0 ? shown : points}
+          selectedId={selected}
+          onSelect={setSelected}
+          height={168}
+          interactive
+          accent="red"
+          chipText={chosen ? chosen.nama_titik_temu : 'Sekitar kampus · radius 600 m'}
+        />
 
         <div className="cod-options" role="radiogroup" aria-label="Titik temu">
           {loading && <div className="skeleton" style={{ height: 64 }} />}

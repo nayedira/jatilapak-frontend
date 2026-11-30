@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav'
+import CodMap from '../components/CodMap'
 import ProductCard from '../components/ProductCard'
 import { Bell, MapPin } from 'react-feather'
 import { listProducts, listMeetingPoints, type Product, type MeetingPoint } from '../lib/api/products'
 import { ApiError } from '../lib/api/client'
+import { rankRecommendedProducts } from '../lib/recommendations'
 import { authSession } from '../lib/session'
 
 export default function HomePage() {
@@ -12,7 +14,8 @@ export default function HomePage() {
   const user = authSession.user()
 
   const [products, setProducts] = useState<Product[]>([])
-  const [point, setPoint] = useState<MeetingPoint | null>(null)
+  const [points, setPoints] = useState<MeetingPoint[]>([])
+  const [selectedPointId, setSelectedPointId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -25,11 +28,15 @@ export default function HomePage() {
     let cancelled = false
     async function load() {
       try {
-        const [prod, mp] = await Promise.all([listProducts(), listMeetingPoints().catch(() => null)])
+        const [prod, mp] = await Promise.all([
+          listProducts({ limit: 40 }),
+          listMeetingPoints().catch(() => null),
+        ])
         if (cancelled) return
         setProducts(prod.items ?? [])
-        const pts = Array.isArray(mp) ? mp : mp?.items
-        setPoint(pts?.[0] ?? null)
+        const pts = (Array.isArray(mp) ? mp : mp?.items) ?? []
+        setPoints(pts)
+        setSelectedPointId((prev) => prev || pts[0]?.location_id || '')
       } catch (err) {
         if (cancelled) return
         if (err instanceof ApiError && err.httpStatus === 401) { logout(); return } // token kedaluwarsa
@@ -42,6 +49,16 @@ export default function HomePage() {
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const point = useMemo(
+    () => points.find((p) => p.location_id === selectedPointId) ?? points[0] ?? null,
+    [points, selectedPointId],
+  )
+
+  const recommendedProducts = useMemo(
+    () => rankRecommendedProducts(products, user?.user_id),
+    [products, user?.user_id],
+  )
 
   return (
     <div className="app-shell">
@@ -68,19 +85,24 @@ export default function HomePage() {
           </section>
         )}
 
-        <div className="map-preview" role="img" aria-label="Peta sekitar kampus">
-          <div className="map-pin"><MapPin size={16} color="#6f6f6f" /></div>
-          <div className="map-chip">Sekitar kampus · radius 600 m</div>
-        </div>
+        <CodMap
+          points={points}
+          selectedId={point?.location_id}
+          onSelect={setSelectedPointId}
+          height={152}
+          interactive
+          accent="teal"
+          chipText={point ? point.nama_titik_temu : 'Sekitar kampus · radius 600 m'}
+        />
 
         <h2 className="section-title">Rekomendasi</h2>
 
         {loading && <div className="product-list"><div className="skeleton" /><div className="skeleton" /></div>}
         {!loading && error && <p className="field-error" role="alert">{error}</p>}
-        {!loading && !error && products.length === 0 && <p className="empty">Belum ada produk.</p>}
-        {!loading && !error && products.length > 0 && (
+        {!loading && !error && recommendedProducts.length === 0 && <p className="empty">Belum ada produk.</p>}
+        {!loading && !error && recommendedProducts.length > 0 && (
           <div className="product-list">
-            {products.map((p) => <ProductCard key={p.product_id} product={p} />)}
+            {recommendedProducts.map((p) => <ProductCard key={p.product_id} product={p} />)}
           </div>
         )}
       </main>

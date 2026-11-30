@@ -7,6 +7,7 @@ import ProductTile from '../components/ProductTile'
 import Button from '../components/Button'
 import { useProductList } from '../hooks/useProductList'
 import { useLogoutConfirm } from '../hooks/useLogoutConfirm'
+import { userSignals } from '../lib/recommendations'
 
 export default function CatalogPage() {
   const navigate = useNavigate()
@@ -19,6 +20,7 @@ export default function CatalogPage() {
     useProductList({ kategori: kategori || undefined, limit: 20 })
 
   function pickCategory(c: string | null) {
+    if (c) userSignals.trackCategoryInterest(c, 2)
     setParams(c ? { kategori: c } : {}, { replace: true })
     setDrawerOpen(false)
   }

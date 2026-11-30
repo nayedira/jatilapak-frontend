@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Clock, Search, X } from 'react-feather'
 import { listProducts, type Product } from '../lib/api/products'
 import { recentSearches } from '../lib/recentSearches'
+import { userSignals } from '../lib/recommendations'
 import { useDebounce } from '../hooks/useDebounce'
 import { useCategories } from '../hooks/useCategories'
 
@@ -41,7 +42,10 @@ export default function SearchPage() {
     recentSearches.add(v)
     navigate(`/search/results?q=${encodeURIComponent(v)}`)
   }
-  const goCategory = (c: string) => navigate(`/search/results?kategori=${encodeURIComponent(c)}`)
+  const goCategory = (c: string) => {
+    userSignals.trackCategoryInterest(c, 2)
+    navigate(`/search/results?kategori=${encodeURIComponent(c)}`)
+  }
 
   function removeRecent(t: string) {
     recentSearches.remove(t)

@@ -2,13 +2,18 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bookmark, MapPin } from 'react-feather'
 import type { Product } from '../lib/api/products'
+import { userSignals } from '../lib/recommendations'
 
 const rupiah = (n: number) => 'Rp ' + new Intl.NumberFormat('id-ID').format(n)
 
 export default function ProductCard({ product }: { product: Product }) {
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState(() => userSignals.isBookmarked(product.product_id))
   const photo = product.fotos.find((f) => f.is_primary) ?? product.fotos[0]
   const to = `/produk/${product.product_id}`
+
+  function handleToggleBookmark() {
+    setSaved(userSignals.toggleBookmark(product))
+  }
 
   return (
     <article className="product-card">
@@ -26,7 +31,7 @@ export default function ProductCard({ product }: { product: Product }) {
           )}
         </Link>
         <button className="bookmark" aria-label={saved ? 'Hapus dari simpanan' : 'Simpan produk'}
-          aria-pressed={saved} onClick={() => setSaved((s) => !s)}>
+          aria-pressed={saved} onClick={handleToggleBookmark}>
           <Bookmark size={22} color="#000" fill={saved ? '#000' : 'none'} />
         </button>
       </div>
