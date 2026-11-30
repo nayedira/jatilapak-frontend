@@ -8,6 +8,7 @@ import {
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
 import { openRoom } from '../lib/api/chat'
+import { userSignals } from '../lib/recommendations'
 import ReportModal from '../components/ReportModal'
 
 const nf = new Intl.NumberFormat('id-ID')
@@ -85,7 +86,11 @@ export default function ProductDetailPage() {
     setLoading(true)
     setError('')
     getProduct(id)
-      .then((p) => { if (!cancelled) setProduct(p) })
+      .then((p) => {
+        if (cancelled) return
+        setProduct(p)
+        userSignals.trackProductView(p)
+      })
       .catch((err) => {
         if (cancelled) return
         if (err instanceof ApiError && err.httpStatus === 401) {
