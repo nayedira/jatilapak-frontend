@@ -93,13 +93,15 @@ export default function ChatRoomPage() {
     setError('')
     ;(async () => {
       try {
-        let r = (location.state as { room?: ChatRoom } | null)?.room
-        if (!r || r.room_id !== roomId) {
-          const list = await listRooms(1, 100)
-          r = list.items.find((x) => x.room_id === roomId)
-        }
+        const stateRoom = (location.state as { room?: ChatRoom } | null)?.room
+        const [list, page] = await Promise.all([
+          listRooms(1, 100).catch(() => null),
+          listMessages(roomId, null, 30),
+        ])
+        const r =
+          list?.items.find((x) => x.room_id === roomId) ??
+          (stateRoom?.room_id === roomId ? stateRoom : undefined)
         if (!r) throw new ApiError(404, 'Percakapan tidak ditemukan.')
-        const page = await listMessages(roomId, null, 30)
         if (cancelled) return
         setRoom(r)
         setMeeting(r.meeting_point ?? null)
