@@ -24,6 +24,20 @@ export async function mockRequest(method: string, path: string, raw: unknown): P
   await wait()
   const b = (raw ?? {}) as B
   const email = String(b.email_kampus ?? '')
+  if (method === 'GET' && path === '/categories')
+  return res(200, 'Daftar kategori berhasil diambil', {
+    data: {
+      items: [
+        { nama: 'Buku', deskripsi: 'Buku kuliah, novel, dan buku pelajaran.' },
+        { nama: 'Elektronik', deskripsi: 'Kalkulator, charger, dan perangkat elektronik.' },
+        { nama: 'Perabot', deskripsi: 'Perlengkapan kos dan kamar.' },
+        { nama: 'Pakaian', deskripsi: 'Pakaian, tas, dan sepatu.' },
+        { nama: 'Makanan', deskripsi: 'Makanan dan minuman.' },
+        { nama: 'Jasa', deskripsi: 'Jasa dan layanan mahasiswa.' },
+        { nama: 'Alat Tulis & Praktik', deskripsi: 'Alat tulis dan perlengkapan praktikum.' },
+      ],
+    },
+  })
   const prof = mockProfileRoute(method, path, raw)
   if (prof) return res(prof.status, prof.message, { data: prof.data, code: prof.code })
   const chat = mockChatRoute(method, path, raw)

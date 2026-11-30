@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Image as ImageIcon, Upload, X } from 'react-feather'
-import { CATEGORIES, type Condition, type Product } from '../lib/api/products'
+import { useCategories } from '../hooks/useCategories'
 import {
   createProduct, setProductStatus, updateProduct, uploadImage, validateImage, type ProductInput,
 } from '../lib/api/profile'
 import { ApiError } from '../lib/api/client'
 import { uuid } from '../lib/uuid'
 import Button from './Button'
+import type { Condition, Product } from '../lib/api/products'
+
 
 interface Photo { key: string; url: string }
 const MAX_PHOTOS = 5
@@ -31,6 +33,9 @@ export default function ListingFormModal({ open, product, onClose, onSaved }: Pr
   const [error, setError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const editing = !!product
+  const { items: categories, loading: catLoading, error: catError, reload: reloadCategories } = useCategories()
+  // Listing lama bisa memakai kategori yang sudah dinonaktifkan admin.
+  const categoryInactive = !!category && !catLoading && !catError && !categories.some((c) => c.nama === category)
 
   useEffect(() => {
     if (!open) return
@@ -128,7 +133,7 @@ export default function ListingFormModal({ open, product, onClose, onSaved }: Pr
           ))}
           {photos.length === 0 && <div className="photo-tile"><ImageIcon size={24} color="#110E0F" /></div>}
           {photos.length < MAX_PHOTOS && (
-            <button className="photo-add" onClick={() => fileRef.current?.click()} disabled={uploading}>
+            <button className="photo-add" onClick={() => fileRef.current?.click()} disabled={uploading || catLoading || !!catError }>
               <Upload size={20} color="#110E0F" />
               <span>{uploading ? 'Mengunggah…' : 'Tambah gambar'}</span>
             </button>
@@ -142,13 +147,21 @@ export default function ListingFormModal({ open, product, onClose, onSaved }: Pr
         <textarea className="lf-input area" placeholder="Deskripsi" aria-label="Deskripsi"
           value={desc} onChange={(e) => setDesc(e.target.value)} />
         <div className="lf-row">
-          <select className="lf-input" aria-label="Kategori" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">Kategori</option>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          <select className="lf-input" aria-label="Kategori" value={category} disabled={catLoading}
+            onChange={(e) => setCategory(e.target.value)}>
+            <option value="">{catLoading ? 'Memuat…' : 'Kategori'}</option>
+            {categoryInactive && <option value={category} disabled>{category} (nonaktif)</option>}
+            {categories.map((c) => <option key={c.nama} value={c.nama}>{c.nama}</option>)}
           </select>
           <input className="lf-input" placeholder="Harga" aria-label="Harga (Rp)" inputMode="numeric"
             value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} />
         </div>
+                {catError && (
+          <p className="field-error" role="alert">
+            {catError} <button type="button" className="link-btn" onClick={reloadCategories}>Coba lagi</button>
+          </p>
+        )}
+        {categoryInactive && <p className="lf-hint">Kategori ini sedang nonaktif. Pilih kategori aktif lain sebelum menyimpan.</p>}
 
         <div className="lf-line">
           <span className="lf-label">Kondisi Barang</span>
@@ -173,7 +186,7 @@ export default function ListingFormModal({ open, product, onClose, onSaved }: Pr
 
         <div className="modal-actions">
           <Button variant="outline" type="button" onClick={onClose} disabled={busy}>Batalkan</Button>
-          <Button type="button" loading={busy} disabled={uploading} onClick={submit}>
+          <Button type="button" loading={busy} disabled={uploading || catLoading || !!catError} onClick={submit}>
             {editing ? 'Simpan Perubahan' : 'Terbitkan Produk'}
           </Button>
         </div>

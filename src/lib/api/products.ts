@@ -1,8 +1,12 @@
 import { request } from './client'
 import { authSession } from '../session'
 
-// Enum kanonik dari API_CONTRACT §10
-export const CATEGORIES = ['Buku', 'Elektronik', 'Perabot', 'Pakaian', 'Makanan', 'Jasa'] as const
+export interface CategoryOption {
+  nama: string
+  deskripsi: string
+}
+export const listCategories = () =>
+  request<{ items: CategoryOption[] }>('GET', '/categories').then((res) => res.items)
 export type Condition = 'Used' | 'New'
 
 export interface ProductPhoto { foto_id: string; url: string; urutan: number; is_primary: boolean }
