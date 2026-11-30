@@ -7,7 +7,7 @@ const tok = () => authSession.token()
 export type ReportTargetType = 'user' | 'product'
 export type ReportReason = 'Spam' | 'Akun Fiktif' | 'Penipuan' | 'Barang Terlarang'
 export type ReportStatus = 'Pending' | 'Reviewed' | 'Resolved' | 'Rejected'
-export type ModerationAction = 'Delete_Listing' | 'Block_User'
+export type ModerationAction = 'Delete_Listing' | 'Block_User' | 'Reject_Report'
 
 export const REPORT_STATUSES: readonly ReportStatus[] = ['Pending', 'Reviewed', 'Resolved', 'Rejected']
 
@@ -21,6 +21,7 @@ export const STATUS_LABEL: Record<ReportStatus, string> = {
 export const ACTION_LABEL: Record<ModerationAction, string> = {
   Delete_Listing: 'Hapus Listing',
   Block_User: 'Blokir Akun Permanen',
+  Reject_Report: 'Tolak Laporan',
 }
 
 export interface ReportPartyInfo {
@@ -117,7 +118,7 @@ export interface AdminTransaction {
   transaction_id: string
   product_id: string
   nama_barang: string
-  kategori: 'Buku' | 'Elektronik' | 'Perabot' | 'Pakaian' | 'Makanan' | 'Jasa'
+  kategori: string
   kondisi_barang: 'Used' | 'New'
   nominal: number
   penjual: AdminTransactionParty
@@ -161,7 +162,7 @@ export interface AdminListing {
   display_code?: string
   judul_produk: string
   deskripsi_produk: string
-  kategori: 'Buku' | 'Elektronik' | 'Perabot' | 'Pakaian' | 'Makanan' | 'Jasa'
+  kategori: string
   harga: number
   kondisi_barang: Condition
   status_stok: 'Available' | 'Sold'
@@ -216,6 +217,10 @@ export interface AdminStaffMember {
   ditambahkan: string
 }
 
+export interface AdminStaffData extends AdminStaffMember {
+  password_sementara?: string
+}
+
 export interface AdminModerationSettings {
   auto_spam_filter: boolean
   new_account_listing_limit: boolean
@@ -225,7 +230,7 @@ export interface AdminModerationSettings {
 }
 
 export interface AdminCategorySetting {
-  nama: 'Buku' | 'Elektronik' | 'Perabot' | 'Pakaian' | 'Makanan' | 'Jasa'
+  nama: string
   deskripsi: string
   aktif: boolean
   jumlah_lapak: number
@@ -245,6 +250,9 @@ function toQuery(q: AdminReportQuery) {
   const s = p.toString()
   return s ? `?${s}` : ''
 }
+
+export const getAdminOverview = () =>
+  request<AdminOverviewData>('GET', '/admin/overview', undefined, tok())
 
 export const listAdminReports = (q: AdminReportQuery = {}) =>
   request<{ items: AdminReport[]; meta: PageMeta }>(
@@ -308,11 +316,27 @@ export const getAdminSettings = () =>
 export const updateAdminModerationSettings = (patch: Partial<AdminModerationSettings>) =>
   request<AdminModerationSettings>('PUT', '/admin/settings/moderation', patch, tok())
 
-export const addAdminStaff = (payload: { nama: string; email: string; npm: string; peran: 'Super Admin' | 'Moderator' }) =>
-  request<AdminStaffMember>('POST', '/admin/settings/staff', payload, tok())
+export const addAdminStaff = (payload: {
+  nama: string
+  email: string
+  npm: string
+  peran: 'Super Admin' | 'Moderator'
+  password?: string
+}) => request<AdminStaffData>('POST', '/admin/settings/staff', payload, tok())
 
 export const toggleAdminStaffStatus = (staffId: string) =>
   request<AdminStaffMember>('PUT', `/admin/settings/staff/${encodeURIComponent(staffId)}/toggle`, undefined, tok())
+
+export const createAdminCategory = (payload: { nama: string; deskripsi?: string }) =>
+  request<AdminCategorySetting>('POST', '/admin/settings/categories', payload, tok())
+
+export const renameAdminCategory = (nama: string, payload: { nama?: string; deskripsi?: string }) =>
+  request<AdminCategorySetting>(
+    'PUT',
+    `/admin/settings/categories/${encodeURIComponent(nama)}`,
+    payload,
+    tok(),
+  )
 
 export const toggleAdminCategory = (nama: AdminCategorySetting['nama']) =>
   request<AdminCategorySetting>('PUT', `/admin/settings/categories/${encodeURIComponent(nama)}/toggle`, undefined, tok())

@@ -4,12 +4,13 @@ import { ChevronDown, ChevronUp, Download, RefreshCw, Search } from 'react-feath
 import AdminLayout from '../../components/admin/AdminLayout'
 import ListingDetailModal from '../../components/admin/ListingDetailModal'
 import {
+  getAdminSettings,
   listAdminListings,
   listAdminReports,
   shortId,
+  type AdminCategorySetting,
   type AdminListing,
 } from '../../lib/api/admin'
-import { CATEGORIES } from '../../lib/api/products'
 import { ApiError } from '../../lib/api/client'
 import { downloadCsv } from '../../lib/csv'
 import { authSession } from '../../lib/session'
@@ -44,6 +45,7 @@ function toIsoDate(iso: string) {
 export default function AdminListingsPage() {
   const navigate = useNavigate()
   const [items, setItems] = useState<AdminListing[]>([])
+  const [categories, setCategories] = useState<AdminCategorySetting[]>([])
   const [pendingReports, setPendingReports] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -67,13 +69,17 @@ export default function AdminListingsPage() {
     setLoading(true)
     setError('')
     try {
-      const [list, rep] = await Promise.all([
+      const [list, rep, cfg] = await Promise.all([
         listAdminListings(),
         listAdminReports({ page: 1, limit: 100 }).catch(() => null),
+        getAdminSettings().catch(() => null),
       ])
       setItems(list.items ?? [])
       if (rep) {
         setPendingReports((rep.items ?? []).filter((r) => r.status_laporan === 'Pending').length)
+      }
+      if (cfg) {
+        setCategories(cfg.categories ?? [])
       }
     } catch (err) {
       if (err instanceof ApiError && err.httpStatus === 401) {
@@ -91,12 +97,16 @@ export default function AdminListingsPage() {
     Promise.all([
       listAdminListings(),
       listAdminReports({ page: 1, limit: 100 }).catch(() => null),
+      getAdminSettings().catch(() => null),
     ])
-      .then(([list, rep]) => {
+      .then(([list, rep, cfg]) => {
         if (cancelled) return
         setItems(list.items ?? [])
         if (rep) {
           setPendingReports((rep.items ?? []).filter((r) => r.status_laporan === 'Pending').length)
+        }
+        if (cfg) {
+          setCategories(cfg.categories ?? [])
         }
       })
       .catch((err) => {
@@ -114,6 +124,19 @@ export default function AdminListingsPage() {
       cancelled = true
     }
   }, [handleUnauthorized])
+
+  const categoryOptions = useMemo(() => {
+    const map = new Map<string, boolean>()
+    for (const c of categories) {
+      map.set(c.nama, c.aktif)
+    }
+    for (const item of items) {
+      if (item.kategori && !map.has(item.kategori)) {
+        map.set(item.kategori, true)
+      }
+    }
+    return [...map.entries()].map(([nama, aktif]) => ({ nama, aktif }))
+  }, [categories, items])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -268,9 +291,9 @@ export default function AdminListingsPage() {
               }}
             >
               <option value="">Semua Kategori</option>
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
+              {categoryOptions.map((c) => (
+                <option key={c.nama} value={c.nama}>
+                  {c.aktif ? c.nama : `${c.nama} (Nonaktif)`}
                 </option>
               ))}
             </select>

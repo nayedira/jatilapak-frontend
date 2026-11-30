@@ -5,6 +5,7 @@ import type {
   AdminOverviewData,
   AdminReport,
   AdminSettingsData,
+  AdminStaffData,
   AdminStaffMember,
   AdminTransaction,
   AdminTransactionSummary,
@@ -1251,8 +1252,25 @@ let settingsState: AdminSettingsData = {
   ],
 }
 
+const CATEGORY_NAME_RE = /^[A-Za-z][A-Za-z0-9 /&-]{1,19}$/
+
+export function getMockActiveCategories(): { nama: string; deskripsi: string }[] {
+  return settingsState.categories
+    .filter((c) => c.aktif)
+    .map(({ nama, deskripsi }) => ({ nama, deskripsi }))
+}
+
 export function mockAdminRoute(method: string, path: string, raw: unknown): MockAdminResult | null {
   if (!path.startsWith('/admin/')) return null
+
+  // GET /admin/overview
+  if (method === 'GET' && path === '/admin/overview') {
+    return {
+      status: 200,
+      message: 'Ringkasan dashboard admin berhasil dimuat',
+      data: getMockAdminOverview(reportsState),
+    }
+  }
 
   // GET /admin/users
   if (method === 'GET' && path.startsWith('/admin/users')) {
@@ -1303,12 +1321,26 @@ export function mockAdminRoute(method: string, path: string, raw: unknown): Mock
 
   // POST /admin/settings/staff
   if (method === 'POST' && path === '/admin/settings/staff') {
-    const body = (raw ?? {}) as { nama?: string; email?: string; npm?: string; peran?: 'Super Admin' | 'Moderator' }
+    const body = (raw ?? {}) as {
+      nama?: string
+      email?: string
+      npm?: string
+      peran?: 'Super Admin' | 'Moderator'
+      password?: string
+    }
     const email = String(body.email ?? '').trim().toLowerCase()
     if (!body.nama?.trim() || !email.endsWith('@mail.unpad.ac.id') || !/^\d{12}$/.test(String(body.npm ?? ''))) {
       return {
         status: 400,
         message: 'Nama, NPM 12 digit, dan email @mail.unpad.ac.id wajib valid',
+        code: 'VALIDATION_ERROR',
+      }
+    }
+    const customPassword = typeof body.password === 'string' ? body.password : ''
+    if (customPassword && (customPassword.length < 8 || customPassword.length > 72)) {
+      return {
+        status: 400,
+        message: 'Kata sandi harus terdiri dari 8–72 karakter',
         code: 'VALIDATION_ERROR',
       }
     }
@@ -1325,7 +1357,13 @@ export function mockAdminRoute(method: string, path: string, raw: unknown): Mock
       ditambahkan: new Date().toISOString(),
     }
     settingsState = { ...settingsState, staff: [member, ...settingsState.staff] }
-    return { status: 201, message: 'Admin baru berhasil ditambahkan', data: member }
+    const responseData: AdminStaffData = customPassword
+      ? member
+      : {
+          ...member,
+          password_sementara: `JatiAdm-${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(100 + Math.random() * 900)}`,
+        }
+    return { status: 201, message: 'Admin baru berhasil ditambahkan', data: responseData }
   }
 
   // PUT /admin/settings/staff/:id/toggle
@@ -1345,10 +1383,45 @@ export function mockAdminRoute(method: string, path: string, raw: unknown): Mock
     return { status: 200, message: 'Status akses admin diperbarui', data: next }
   }
 
+  // POST /admin/settings/categories
+  if (method === 'POST' && path === '/admin/settings/categories') {
+    const body = (raw ?? {}) as { nama?: string; deskripsi?: string }
+    const nama = String(body.nama ?? '').trim()
+    const deskripsi = String(body.deskripsi ?? '').trim()
+    if (!CATEGORY_NAME_RE.test(nama)) {
+      return {
+        status: 400,
+        message: 'Nama kategori harus 2–20 karakter, diawali huruf, dan hanya boleh huruf, angka, spasi, /, &, atau -',
+        code: 'VALIDATION_ERROR',
+      }
+    }
+    if (deskripsi.length > 200) {
+      return {
+        status: 400,
+        message: 'Deskripsi kategori maksimal 200 karakter',
+        code: 'VALIDATION_ERROR',
+      }
+    }
+    if (settingsState.categories.some((c) => c.nama.toLowerCase() === nama.toLowerCase())) {
+      return { status: 409, message: 'Nama kategori sudah ada', code: 'CATEGORY_EXISTS' }
+    }
+    const created: AdminCategorySetting = {
+      nama,
+      deskripsi,
+      aktif: true,
+      jumlah_lapak: 0,
+    }
+    settingsState = {
+      ...settingsState,
+      categories: [...settingsState.categories, created],
+    }
+    return { status: 201, message: 'Kategori berhasil ditambahkan', data: created }
+  }
+
   // PUT /admin/settings/categories/:nama/toggle
   const catToggle = path.match(/^\/admin\/settings\/categories\/([^/?]+)\/toggle$/)
   if (method === 'PUT' && catToggle) {
-    const nama = decodeURIComponent(catToggle[1]) as AdminCategorySetting['nama']
+    const nama = decodeURIComponent(catToggle[1])
     const idx = settingsState.categories.findIndex((c) => c.nama === nama)
     if (idx < 0) return { status: 404, message: 'Kategori tidak ditemukan', code: 'NOT_FOUND' }
     const next: AdminCategorySetting = { ...settingsState.categories[idx], aktif: !settingsState.categories[idx].aktif }
@@ -1357,6 +1430,65 @@ export function mockAdminRoute(method: string, path: string, raw: unknown): Mock
       categories: settingsState.categories.map((c, i) => (i === idx ? next : c)),
     }
     return { status: 200, message: 'Status kategori diperbarui', data: next }
+  }
+
+  // PUT /admin/settings/categories/:nama
+  const catRename = path.match(/^\/admin\/settings\/categories\/([^/?]+)$/)
+  if (method === 'PUT' && catRename) {
+    const oldName = decodeURIComponent(catRename[1])
+    const idx = settingsState.categories.findIndex((c) => c.nama === oldName)
+    if (idx < 0) return { status: 404, message: 'Kategori tidak ditemukan', code: 'NOT_FOUND' }
+
+    const body = (raw ?? {}) as { nama?: string; deskripsi?: string }
+    const current = settingsState.categories[idx]
+    const nextName = body.nama !== undefined ? String(body.nama).trim() : current.nama
+    const nextDesc = body.deskripsi !== undefined ? String(body.deskripsi).trim() : current.deskripsi
+
+    if (nextName === current.nama && nextDesc === current.deskripsi) {
+      return {
+        status: 400,
+        message: 'Minimal nama atau deskripsi kategori harus diubah',
+        code: 'VALIDATION_ERROR',
+      }
+    }
+    if (!CATEGORY_NAME_RE.test(nextName)) {
+      return {
+        status: 400,
+        message: 'Nama kategori harus 2–20 karakter, diawali huruf, dan hanya boleh huruf, angka, spasi, /, &, atau -',
+        code: 'VALIDATION_ERROR',
+      }
+    }
+    if (nextDesc.length > 200) {
+      return {
+        status: 400,
+        message: 'Deskripsi kategori maksimal 200 karakter',
+        code: 'VALIDATION_ERROR',
+      }
+    }
+    if (settingsState.categories.some((c, i) => i !== idx && c.nama.toLowerCase() === nextName.toLowerCase())) {
+      return { status: 409, message: 'Nama kategori sudah ada', code: 'CATEGORY_EXISTS' }
+    }
+
+    const updated: AdminCategorySetting = {
+      ...current,
+      nama: nextName,
+      deskripsi: nextDesc,
+    }
+    settingsState = {
+      ...settingsState,
+      categories: settingsState.categories.map((c, i) => (i === idx ? updated : c)),
+    }
+
+    if (nextName !== oldName) {
+      for (const item of MOCK_LISTINGS) {
+        if (item.kategori === oldName) item.kategori = nextName
+      }
+      for (const tx of MOCK_TRANSACTIONS) {
+        if (tx.kategori === oldName) tx.kategori = nextName
+      }
+    }
+
+    return { status: 200, message: 'Kategori berhasil diperbarui', data: updated }
   }
 
   // GET /admin/listings
@@ -1448,13 +1580,13 @@ export function mockAdminRoute(method: string, path: string, raw: unknown): Mock
     const idx = reportsState.findIndex((r) => r.report_id === reportId)
     if (idx < 0) return { status: 404, message: 'Laporan tidak ditemukan', code: 'NOT_FOUND' }
 
-    if (body.action !== 'Delete_Listing' && body.action !== 'Block_User') {
+    if (body.action !== 'Delete_Listing' && body.action !== 'Block_User' && body.action !== 'Reject_Report') {
       return { status: 400, message: 'Aksi moderasi tidak valid', code: 'VALIDATION_ERROR' }
     }
 
     const prev = reportsState[idx]
-    if (prev.status_laporan === 'Resolved') {
-      return { status: 409, message: 'Laporan ini sudah diselesaikan sebelumnya', code: 'CONFLICT' }
+    if (prev.status_laporan === 'Resolved' || prev.status_laporan === 'Rejected') {
+      return { status: 409, message: 'Laporan ini sudah ditindaklanjuti sebelumnya', code: 'CONFLICT' }
     }
     if (body.action === 'Delete_Listing' && prev.target_type !== 'product') {
       return {
@@ -1467,7 +1599,7 @@ export function mockAdminRoute(method: string, path: string, raw: unknown): Mock
     const now = new Date().toISOString()
     const updated: AdminReport = {
       ...prev,
-      status_laporan: 'Resolved',
+      status_laporan: body.action === 'Reject_Report' ? 'Rejected' : 'Resolved',
       resolved_by: 'admin-mock-1',
       action_taken: body.action,
       executed_at: now,
@@ -1487,7 +1619,9 @@ export function mockAdminRoute(method: string, path: string, raw: unknown): Mock
       message:
         body.action === 'Delete_Listing'
           ? 'Listing berhasil dihapus dan laporan diselesaikan'
-          : 'Akun pengguna berhasil diblokir permanen',
+          : body.action === 'Reject_Report'
+            ? 'Laporan ditolak tanpa mengubah konten'
+            : 'Akun pengguna berhasil diblokir permanen',
       data: updated,
     }
   }
@@ -1505,7 +1639,7 @@ export function rejectMockReport(reportId: string): AdminReport | null {
     ...reportsState[idx],
     status_laporan: 'Rejected',
     resolved_by: 'admin-mock-1',
-    action_taken: null,
+    action_taken: 'Reject_Report',
     executed_at: new Date().toISOString(),
   }
   reportsState = reportsState.map((r, i) => (i === idx ? updated : r))

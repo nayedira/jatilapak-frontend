@@ -23,8 +23,6 @@ interface Props {
   onUnauthorized: () => void
 }
 
-type FollowUpChoice = ModerationAction | 'Reject_Report'
-
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 const nf = new Intl.NumberFormat('id-ID')
 const dtf = new Intl.DateTimeFormat('id-ID', {
@@ -85,7 +83,7 @@ function ReportDetailDialog({
   const [fetchedProduct, setFetchedProduct] = useState<ProductDetail | null>(null)
 
   const [followUpOpen, setFollowUpOpen] = useState(false)
-  const [choice, setChoice] = useState<FollowUpChoice | null>(null)
+  const [choice, setChoice] = useState<ModerationAction | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [actionErr, setActionErr] = useState('')
 
@@ -149,17 +147,11 @@ function ReportDetailDialog({
     setSubmitting(true)
     setActionErr('')
     try {
-      if (choice === 'Reject_Report') {
-        if (USE_MOCK) {
-          const updated = rejectMockReport(report.report_id)
-          if (!updated) throw new Error('Laporan tidak ditemukan')
-          onUpdated(updated, 'Laporan ditandai Ditolak tanpa mengubah konten.')
-          onClose()
-          return
-        }
-        setActionErr(
-          'Endpoint penolakan laporan (Rejected) belum tersedia di kontrak OpenAPI v1.7.0. Backend saat ini hanya mendukung aksi Delete_Listing dan Block_User.',
-        )
+      if (choice === 'Reject_Report' && USE_MOCK) {
+        const updated = rejectMockReport(report.report_id)
+        if (!updated) throw new Error('Laporan tidak ditemukan')
+        onUpdated(updated, 'Laporan ditandai Ditolak tanpa mengubah konten.')
+        onClose()
         return
       }
 
@@ -172,7 +164,9 @@ function ReportDetailDialog({
         merged,
         choice === 'Delete_Listing'
           ? 'Listing berhasil dihapus (soft delete) dan laporan diselesaikan.'
-          : 'Akun terlapor berhasil diblokir permanen dan laporan diselesaikan.',
+          : choice === 'Reject_Report'
+            ? 'Laporan ditandai Ditolak tanpa mengubah konten.'
+            : 'Akun terlapor berhasil diblokir permanen dan laporan diselesaikan.',
       )
       onClose()
     } catch (err) {

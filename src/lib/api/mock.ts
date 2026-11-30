@@ -3,7 +3,7 @@ import type { RawResponse } from './client'
 import { queryMockProducts, getMockProduct } from './mockProducts'
 import { mockChatRoute, MOCK_POINTS } from './mockChat'
 import { mockProfileRoute } from './mockProfile'
-import { mockAdminRoute } from './mockAdmin'
+import { getMockActiveCategories, mockAdminRoute } from './mockAdmin'
 
 const wait = (ms = 600) => new Promise((r) => setTimeout(r, ms))
 
@@ -25,19 +25,11 @@ export async function mockRequest(method: string, path: string, raw: unknown): P
   const b = (raw ?? {}) as B
   const email = String(b.email_kampus ?? '')
   if (method === 'GET' && path === '/categories')
-  return res(200, 'Daftar kategori berhasil diambil', {
-    data: {
-      items: [
-        { nama: 'Buku', deskripsi: 'Buku kuliah, novel, dan buku pelajaran.' },
-        { nama: 'Elektronik', deskripsi: 'Kalkulator, charger, dan perangkat elektronik.' },
-        { nama: 'Perabot', deskripsi: 'Perlengkapan kos dan kamar.' },
-        { nama: 'Pakaian', deskripsi: 'Pakaian, tas, dan sepatu.' },
-        { nama: 'Makanan', deskripsi: 'Makanan dan minuman.' },
-        { nama: 'Jasa', deskripsi: 'Jasa dan layanan mahasiswa.' },
-        { nama: 'Alat Tulis & Praktik', deskripsi: 'Alat tulis dan perlengkapan praktikum.' },
-      ],
-    },
-  })
+    return res(200, 'Daftar kategori berhasil diambil', {
+      data: {
+        items: getMockActiveCategories(),
+      },
+    })
   const prof = mockProfileRoute(method, path, raw)
   if (prof) return res(prof.status, prof.message, { data: prof.data, code: prof.code })
   const chat = mockChatRoute(method, path, raw)

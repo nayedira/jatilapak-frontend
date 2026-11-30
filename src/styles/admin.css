@@ -1335,6 +1335,56 @@
   gap: 14px;
 }
 
+.adm-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.adm-cat-name-cell {
+  min-width: 140px;
+  max-width: 220px;
+  word-break: break-word;
+}
+
+.adm-textarea {
+  height: auto;
+  min-height: 84px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.adm-temp-pw-warn {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.adm-temp-pw-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--brand-100);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.adm-temp-pw-box code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  word-break: break-all;
+}
+
 /* ---------- Forbidden & Toast ---------- */
 .adm-forbidden {
   min-height: 100vh;

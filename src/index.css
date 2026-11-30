@@ -465,7 +465,7 @@ a.tile-photo { text-decoration: none; }
 
 .detail-title { font-size: 1.25rem; font-weight: 400; margin: 12px 0 6px; }
 .detail-price { font-family: var(--font-heading); font-size: 1.125rem; margin: 0 0 8px; color: #000; }
-.tags { display: flex; gap: 8px; margin-bottom: 14px; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .tag { padding: 5px 10px; border: 1px solid #71717a; border-radius: 10px; font-size: 0.75rem; color: #737373; }
 .tag.sold { border-color: var(--main-3); color: var(--main-3); }
 .detail-h { font-family: var(--font-body); font-size: 1rem; font-weight: 600; margin: 0 0 6px; color: #000; }

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, RefreshCw, Upload, X } from 'react-feather'
+import { Check, Copy, Edit2, Plus, RefreshCw, Upload, X } from 'react-feather'
 import AdminLayout from '../../components/admin/AdminLayout'
 import {
   addAdminStaff,
+  createAdminCategory,
   getAdminSettings,
   listAdminReports,
+  renameAdminCategory,
   toggleAdminCategory,
   toggleAdminStaffStatus,
   updateAdminModerationSettings,
@@ -17,6 +19,8 @@ import {
 import { ApiError } from '../../lib/api/client'
 import { initials } from '../../lib/format'
 import { authSession } from '../../lib/session'
+
+const CATEGORY_NAME_RE = /^[A-Za-z][A-Za-z0-9 /&-]{1,19}$/
 
 type SettingsTab = 'profil' | 'moderasi' | 'akses' | 'kategori'
 
@@ -85,8 +89,22 @@ export default function AdminSettingsPage() {
   const [staffNpm, setStaffNpm] = useState('')
   const [staffEmail, setStaffEmail] = useState('')
   const [staffRole, setStaffRole] = useState<'Super Admin' | 'Moderator'>('Moderator')
+  const [staffPassword, setStaffPassword] = useState('')
   const [staffErr, setStaffErr] = useState('')
   const [staffBusy, setStaffBusy] = useState(false)
+  const [tempPasswordInfo, setTempPasswordInfo] = useState<{
+    nama: string
+    email: string
+    password: string
+  } | null>(null)
+  const [copiedTempPw, setCopiedTempPw] = useState(false)
+
+  const [catModalMode, setCatModalMode] = useState<'create' | 'edit' | null>(null)
+  const [catEditing, setCatEditing] = useState<AdminCategorySetting | null>(null)
+  const [catName, setCatName] = useState('')
+  const [catDesc, setCatDesc] = useState('')
+  const [catErr, setCatErr] = useState('')
+  const [catBusy, setCatBusy] = useState(false)
 
   const [busyKey, setBusyKey] = useState<string | null>(null)
 
@@ -112,13 +130,7 @@ export default function AdminSettingsPage() {
         handleUnauthorized()
         return
       }
-      setError(
-        err instanceof ApiError && err.httpStatus === 404
-          ? 'Endpoint pengaturan admin (/api/v1/admin/settings) belum tersedia di backend. Aktifkan VITE_USE_MOCK=true untuk pratinjau.'
-          : err instanceof ApiError
-            ? err.message
-            : 'Gagal memuat pengaturan admin.',
-      )
+      setError(err instanceof ApiError ? err.message : 'Gagal memuat pengaturan admin.')
     } finally {
       setLoading(false)
     }
@@ -143,13 +155,7 @@ export default function AdminSettingsPage() {
           handleUnauthorized()
           return
         }
-        setError(
-          err instanceof ApiError && err.httpStatus === 404
-            ? 'Endpoint pengaturan admin (/api/v1/admin/settings) belum tersedia di backend. Aktifkan VITE_USE_MOCK=true untuk pratinjau.'
-            : err instanceof ApiError
-              ? err.message
-              : 'Gagal memuat pengaturan admin.',
-        )
+        setError(err instanceof ApiError ? err.message : 'Gagal memuat pengaturan admin.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -244,6 +250,10 @@ export default function AdminSettingsPage() {
       setStaffErr('Email staf admin wajib domain @mail.unpad.ac.id.')
       return
     }
+    if (staffPassword && (staffPassword.length < 8 || staffPassword.length > 72)) {
+      setStaffErr('Kata sandi opsional harus terdiri dari 8–72 karakter.')
+      return
+    }
     setStaffBusy(true)
     try {
       const created = await addAdminStaff({
@@ -251,14 +261,25 @@ export default function AdminSettingsPage() {
         npm: staffNpm.trim(),
         email: cleanEmail,
         peran: staffRole,
+        ...(staffPassword ? { password: staffPassword } : {}),
       })
-      setSettings((prev) => (prev ? { ...prev, staff: [created, ...prev.staff] } : prev))
+      const { password_sementara, ...member } = created
+      setSettings((prev) => (prev ? { ...prev, staff: [member, ...prev.staff] } : prev))
       setAddOpen(false)
       setStaffName('')
       setStaffNpm('')
       setStaffEmail('')
       setStaffRole('Moderator')
-      setToast(`Admin ${created.nama} berhasil ditambahkan.`)
+      setStaffPassword('')
+      if (password_sementara) {
+        setCopiedTempPw(false)
+        setTempPasswordInfo({
+          nama: member.nama,
+          email: member.email,
+          password: password_sementara,
+        })
+      }
+      setToast(`Admin ${member.nama} berhasil ditambahkan.`)
     } catch (err) {
       if (err instanceof ApiError && err.httpStatus === 401) {
         handleUnauthorized()
@@ -267,6 +288,119 @@ export default function AdminSettingsPage() {
       setStaffErr(err instanceof ApiError ? err.message : 'Gagal menambahkan admin baru.')
     } finally {
       setStaffBusy(false)
+    }
+  }
+
+  async function handleCopyTempPassword() {
+    if (!tempPasswordInfo) return
+    try {
+      await navigator.clipboard.writeText(tempPasswordInfo.password)
+      setCopiedTempPw(true)
+      setToast('Password sementara disalin ke clipboard.')
+    } catch {
+      setToast('Gagal menyalin otomatis. Salin manual dari kolom password.')
+    }
+  }
+
+  function openCreateCategoryModal() {
+    setCatEditing(null)
+    setCatName('')
+    setCatDesc('')
+    setCatErr('')
+    setCatModalMode('create')
+  }
+
+  function openEditCategoryModal(cat: AdminCategorySetting) {
+    setCatEditing(cat)
+    setCatName(cat.nama)
+    setCatDesc(cat.deskripsi)
+    setCatErr('')
+    setCatModalMode('edit')
+  }
+
+  function closeCategoryModal() {
+    if (catBusy) return
+    setCatModalMode(null)
+    setCatEditing(null)
+    setCatErr('')
+  }
+
+  async function handleSubmitCategory(e: FormEvent) {
+    e.preventDefault()
+    if (catBusy || !catModalMode) return
+    setCatErr('')
+
+    const cleanName = catName.trim()
+    const cleanDesc = catDesc.trim()
+
+    if (cleanName.length < 2 || cleanName.length > 20) {
+      setCatErr('Nama kategori wajib 2–20 karakter.')
+      return
+    }
+    if (!CATEGORY_NAME_RE.test(cleanName)) {
+      setCatErr('Nama kategori harus diawali huruf dan hanya boleh huruf, angka, spasi, /, &, atau -.')
+      return
+    }
+    if (cleanDesc.length > 200) {
+      setCatErr('Deskripsi kategori maksimal 200 karakter.')
+      return
+    }
+
+    if (catModalMode === 'edit' && catEditing) {
+      if (cleanName === catEditing.nama && cleanDesc === catEditing.deskripsi) {
+        setCatErr('Ubah minimal nama atau deskripsi kategori.')
+        return
+      }
+    }
+
+    setCatBusy(true)
+    try {
+      if (catModalMode === 'create') {
+        const created = await createAdminCategory({ nama: cleanName, deskripsi: cleanDesc })
+        setSettings((prev) => (prev ? { ...prev, categories: [...prev.categories, created] } : prev))
+        setCatModalMode(null)
+        setToast(`Kategori "${created.nama}" berhasil ditambahkan.`)
+      } else if (catEditing) {
+        const oldName = catEditing.nama
+        const payload: { nama?: string; deskripsi?: string } = {}
+        if (cleanName !== oldName) payload.nama = cleanName
+        if (cleanDesc !== catEditing.deskripsi) payload.deskripsi = cleanDesc
+
+        const updated = await renameAdminCategory(oldName, payload)
+        setSettings((prev) =>
+          prev
+            ? {
+                ...prev,
+                categories: prev.categories.map((c) => (c.nama === oldName ? updated : c)),
+              }
+            : prev,
+        )
+        setCatModalMode(null)
+        setCatEditing(null)
+        setToast(`Kategori "${updated.nama}" berhasil diperbarui.`)
+      }
+
+      getAdminSettings()
+        .then((cfg) => setSettings(cfg))
+        .catch(() => {})
+    } catch (err) {
+      if (err instanceof ApiError && err.httpStatus === 401) {
+        handleUnauthorized()
+        return
+      }
+      if (err instanceof ApiError) {
+        if (err.httpStatus === 409 || err.code === 'CATEGORY_EXISTS') {
+          setCatErr('Nama kategori sudah ada.')
+        } else if (err.httpStatus === 404) {
+          setCatErr('Kategori tidak ditemukan. Muat ulang halaman.')
+        } else {
+          setCatErr(err.message)
+        }
+      } else {
+        setCatErr('Gagal menyimpan kategori.')
+      }
+    } finally {
+      setCatBusy(false)
     }
   }
 
@@ -519,13 +653,17 @@ export default function AdminSettingsPage() {
         <div>
           <h2 className="adm-section-title">Kategori Lapak</h2>
           <p className="adm-section-sub">
-            Daftar 6 kategori kanonik sesuai kontrak OpenAPI v1.7.0 (Buku, Elektronik, Perabot, Pakaian, Makanan, Jasa).
+            Kelola kategori aktif yang dipakai form listing dan filter katalog.
           </p>
         </div>
+        <button type="button" className="adm-btn adm-btn-primary" onClick={openCreateCategoryModal}>
+          <Plus size={15} />
+          <span>Tambah Kategori</span>
+        </button>
       </div>
 
       <div className="adm-table-wrap">
-        <table className="adm-table" style={{ minWidth: 560 }}>
+        <table className="adm-table" style={{ minWidth: 620 }}>
           <thead>
             <tr>
               <th>Kategori</th>
@@ -538,23 +676,34 @@ export default function AdminSettingsPage() {
           <tbody>
             {settings.categories.map((c) => (
               <tr key={c.nama}>
-                <td className="adm-cell-strong">{c.nama}</td>
-                <td>{c.deskripsi}</td>
-                <td>{c.jumlah_lapak} lapak</td>
+                <td className="adm-cell-strong adm-cat-name-cell">{c.nama}</td>
+                <td>{c.deskripsi || '-'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{c.jumlah_lapak} lapak</td>
                 <td>
                   <span className={c.aktif ? 'adm-badge st-resolved' : 'adm-badge st-rejected'}>
                     {c.aktif ? 'Aktif' : 'Nonaktif'}
                   </span>
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="adm-btn adm-btn-outline adm-btn-sm"
-                    disabled={busyKey === `cat-${c.nama}`}
-                    onClick={() => handleToggleCategory(c)}
-                  >
-                    {c.aktif ? 'Nonaktifkan' : 'Aktifkan'}
-                  </button>
+                  <div className="adm-row-actions">
+                    <button
+                      type="button"
+                      className="adm-btn adm-btn-outline adm-btn-sm"
+                      disabled={busyKey === `cat-${c.nama}`}
+                      onClick={() => openEditCategoryModal(c)}
+                    >
+                      <Edit2 size={13} />
+                      <span>Ubah</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="adm-btn adm-btn-dark adm-btn-sm"
+                      disabled={busyKey === `cat-${c.nama}`}
+                      onClick={() => handleToggleCategory(c)}
+                    >
+                      {c.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -689,7 +838,7 @@ export default function AdminSettingsPage() {
                   required
                 />
               </div>
-              <div className="field" style={{ marginBottom: 0 }}>
+              <div className="field">
                 <label htmlFor="stf-role">Peran</label>
                 <select
                   id="stf-role"
@@ -700,6 +849,20 @@ export default function AdminSettingsPage() {
                   <option value="Moderator">Moderator</option>
                   <option value="Super Admin">Super Admin</option>
                 </select>
+              </div>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="stf-password">
+                  <span>Kata Sandi (Opsional)</span>
+                  <span className="hint">8–72 karakter</span>
+                </label>
+                <input
+                  id="stf-password"
+                  type="password"
+                  className="input"
+                  placeholder="Kosongkan untuk buat password sementara otomatis"
+                  value={staffPassword}
+                  onChange={(e) => setStaffPassword(e.target.value)}
+                />
               </div>
             </div>
 
@@ -714,6 +877,151 @@ export default function AdminSettingsPage() {
               </button>
               <button type="submit" className="adm-btn adm-btn-primary" disabled={staffBusy}>
                 {staffBusy ? 'Menambahkan...' : 'Simpan Admin'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {tempPasswordInfo && (
+        <div className="adm-modal-backdrop" role="presentation">
+          <div
+            className="adm-modal"
+            style={{ maxWidth: 460 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="adm-temp-pw-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="adm-modal-head">
+              <div>
+                <h2 id="adm-temp-pw-title">Password Sementara Admin</h2>
+                <p className="adm-modal-id">
+                  Berlaku untuk <strong>{tempPasswordInfo.nama}</strong> ({tempPasswordInfo.email})
+                </p>
+              </div>
+            </div>
+
+            <div className="adm-temp-pw-warn">
+              Salin dan kirimkan password sementara ini sekarang. Password hanya ditampilkan <strong>satu kali</strong>{' '}
+              dan tidak dapat dilihat lagi setelah jendela ini ditutup.
+            </div>
+
+            <div className="adm-temp-pw-box">
+              <code>{tempPasswordInfo.password}</code>
+              <button type="button" className="adm-btn adm-btn-dark adm-btn-sm" onClick={handleCopyTempPassword}>
+                {copiedTempPw ? <Check size={14} /> : <Copy size={14} />}
+                <span>{copiedTempPw ? 'Tersalin' : 'Salin'}</span>
+              </button>
+            </div>
+
+            <div className="adm-modal-foot">
+              <button
+                type="button"
+                className="adm-btn adm-btn-primary"
+                onClick={() => {
+                  setTempPasswordInfo(null)
+                  setCopiedTempPw(false)
+                }}
+              >
+                Saya Sudah Menyimpan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {catModalMode && (
+        <div className="adm-modal-backdrop" role="presentation" onClick={closeCategoryModal}>
+          <form
+            className="adm-modal"
+            style={{ maxWidth: 480 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="adm-cat-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSubmitCategory}
+          >
+            <div className="adm-modal-head">
+              <div>
+                <h2 id="adm-cat-modal-title">
+                  {catModalMode === 'create' ? 'Tambah Kategori Lapak' : 'Ubah Kategori Lapak'}
+                </h2>
+                <p className="adm-modal-id">
+                  {catModalMode === 'create'
+                    ? 'Kategori baru langsung aktif untuk form listing dan filter katalog.'
+                    : 'Mengubah nama kategori akan memperbarui kategori pada semua produk terkait secara permanen.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="adm-icon-circle"
+                aria-label="Tutup modal"
+                disabled={catBusy}
+                onClick={closeCategoryModal}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {catErr && (
+              <div className="alert error" role="alert" style={{ margin: 0 }}>
+                {catErr}
+              </div>
+            )}
+
+            <div className="adm-settings-form">
+              <div className="field">
+                <label htmlFor="cat-nama">
+                  <span>Nama Kategori</span>
+                  <span className="hint">{catName.trim().length}/20</span>
+                </label>
+                <input
+                  id="cat-nama"
+                  className="input"
+                  maxLength={20}
+                  placeholder="Contoh: Buku & Alat Tulis"
+                  value={catName}
+                  onChange={(e) => setCatName(e.target.value)}
+                  required
+                />
+                <p className="muted-note" style={{ marginTop: 4 }}>
+                  2–20 karakter, diawali huruf, boleh huruf, angka, spasi, /, &amp;, atau -.
+                </p>
+              </div>
+
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="cat-desc">
+                  <span>Deskripsi</span>
+                  <span className="hint">{catDesc.trim().length}/200</span>
+                </label>
+                <textarea
+                  id="cat-desc"
+                  className="input adm-textarea"
+                  rows={3}
+                  maxLength={200}
+                  placeholder="Jelaskan jenis barang/jasa yang termasuk dalam kategori ini"
+                  value={catDesc}
+                  onChange={(e) => setCatDesc(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="adm-modal-foot">
+              <button
+                type="button"
+                className="adm-btn adm-btn-outline"
+                disabled={catBusy}
+                onClick={closeCategoryModal}
+              >
+                Batal
+              </button>
+              <button type="submit" className="adm-btn adm-btn-primary" disabled={catBusy}>
+                {catBusy
+                  ? 'Menyimpan...'
+                  : catModalMode === 'create'
+                    ? 'Tambah Kategori'
+                    : 'Simpan Perubahan'}
               </button>
             </div>
           </form>
