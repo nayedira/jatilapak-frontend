@@ -122,7 +122,7 @@ export default function SplashPage() {
         </div>
 
         <div className="onboard-title">
-          <p className="onboard-brand">JatiLapak</p>
+          <img className="logo" src="/logo.png" alt="JatiLapak" />
           <h1>Jual gampang,<br />beli hemat,<br />COD Aja!</h1>
         </div>
 
