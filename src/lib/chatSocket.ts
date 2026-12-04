@@ -18,8 +18,8 @@ export interface ChatSocket {
 }
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
-const API = import.meta.env.VITE_API_BASE_URL as string
-const WS_BASE = (import.meta.env.VITE_WS_BASE_URL as string | undefined) || API.replace(/^http/, 'ws')
+const API = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(/\/+$/, '')
+const WS_BASE = ((import.meta.env.VITE_WS_BASE_URL as string | undefined) || API.replace(/^http/, 'ws')).replace(/\/+$/, '')
 
 function realSocket(roomId: string, onEvent: (e: ChatEvent) => void, lastId: () => string | null): ChatSocket {
   let ws: WebSocket | null = null
