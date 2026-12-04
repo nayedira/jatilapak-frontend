@@ -6,7 +6,7 @@ export interface CategoryOption {
   deskripsi: string
 }
 export const listCategories = () =>
-  request<{ items: CategoryOption[] }>('GET', '/categories').then((res) => res.items)
+  request<{ items: CategoryOption[] }>('GET', '/categories', undefined, authSession.token()).then((res) => res.items)
 export type Condition = 'Used' | 'New'
 
 export interface ProductPhoto { foto_id: string; url: string; urutan: number; is_primary: boolean }
@@ -20,11 +20,31 @@ export interface Product {
   harga: number
   kondisi_barang: Condition
   status_stok?: 'Available' | 'Sold'
+  tanggal_unggah?: string
+  tanggal_terjual?: string | null
   lokasi?: string
   fotos: ProductPhoto[]
+  is_favorited?: boolean
 }
 
 export interface PageMeta { page: number; limit: number; total: number; total_page: number }
+
+export interface ProductListData {
+  items: Product[]
+  meta: PageMeta
+  did_you_mean?: string
+}
+
+export interface RecommendationResult {
+  items: Product[]
+  strategy: 'personalized' | 'popular'
+  personalized: boolean
+}
+
+export interface FavoriteStatus {
+  product_id: string
+  is_favorited: boolean
+}
 
 export interface ProductQuery {
   q?: string
@@ -32,7 +52,7 @@ export interface ProductQuery {
   kondisi?: Condition
   min_price?: number
   max_price?: number
-  sort?: string // 'harga' | '-harga' | '-tanggal_unggah' (contoh di openapi)
+  sort?: string // 'harga' | '-harga' | '-tanggal_unggah' (kosong = relevan saat q ada)
   page?: number
   limit?: number
 }
@@ -55,8 +75,29 @@ function toQuery(q: ProductQuery) {
 }
 
 export const listProducts = (q: ProductQuery = {}) =>
-  request<{ items: Product[]; meta: PageMeta }>(
+  request<ProductListData>(
     'GET', `/products${toQuery({ page: 1, limit: 20, ...q })}`, undefined, authSession.token(),
+  )
+
+export const getRecommendations = (limit = 12) =>
+  request<RecommendationResult>(
+    'GET', `/products/recommendations?limit=${encodeURIComponent(String(limit))}`, undefined, authSession.token(),
+  )
+
+export const getSimilarProducts = (productId: string, limit = 8) =>
+  request<{ items: Product[] }>(
+    'GET', `/products/${encodeURIComponent(productId)}/similar?limit=${encodeURIComponent(String(limit))}`, undefined, authSession.token(),
+  ).then((res) => res.items ?? [])
+
+export const addFavorite = (productId: string) =>
+  request<FavoriteStatus>('POST', `/products/${encodeURIComponent(productId)}/favorite`, undefined, authSession.token())
+
+export const removeFavorite = (productId: string) =>
+  request<FavoriteStatus>('DELETE', `/products/${encodeURIComponent(productId)}/favorite`, undefined, authSession.token())
+
+export const getMyFavorites = (page = 1, limit = 20) =>
+  request<ProductListData>(
+    'GET', `/users/me/favorites?page=${encodeURIComponent(String(page))}&limit=${encodeURIComponent(String(limit))}`, undefined, authSession.token(),
   )
 
 export const listMeetingPoints = () =>
@@ -72,6 +113,7 @@ export interface ProductDetail extends Product {
   user_id: string
   deskripsi_produk: string
   seller: Seller
+  is_favorited?: boolean
 }
 
 export interface ReviewSummary {

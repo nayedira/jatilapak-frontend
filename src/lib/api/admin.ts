@@ -80,14 +80,26 @@ export interface AiSummaryRequest {
   target_type: ReportTargetType
   target_id: string
   limit?: number
+  force?: boolean
 }
 
 export interface AiSummaryData {
+  target_type?: ReportTargetType
+  target_id?: string
   summary_text: string
   patterns: string[]
   recommended_actions: string[]
   generated_at: string
   model: string
+  source_limit?: number
+  source_report_count?: number
+  cached?: boolean
+  stale?: boolean
+}
+
+export interface AiSummaryListData {
+  items: AiSummaryData[]
+  meta: PageMeta
 }
 
 export interface TrendPoint {
@@ -272,6 +284,23 @@ export const moderateReport = (reportId: string, action: ModerationAction) =>
 
 export const summarizeReportsWithAi = (payload: AiSummaryRequest) =>
   request<AiSummaryData>('POST', '/admin/reports/ai-summary', payload, tok())
+
+export const getReportAiSummary = (targetType: ReportTargetType, targetId: string) =>
+  request<AiSummaryData>(
+    'GET',
+    `/admin/reports/ai-summary?target_type=${encodeURIComponent(targetType)}&target_id=${encodeURIComponent(targetId)}`,
+    undefined,
+    tok(),
+  )
+
+export const listReportAiSummaries = (params: { target_type?: ReportTargetType; page?: number; limit?: number } = {}) => {
+  const p = new URLSearchParams()
+  if (params.target_type) p.set('target_type', params.target_type)
+  if (params.page) p.set('page', String(params.page))
+  if (params.limit) p.set('limit', String(params.limit))
+  const qs = p.toString()
+  return request<AiSummaryListData>('GET', `/admin/reports/ai-summaries${qs ? `?${qs}` : ''}`, undefined, tok())
+}
 
 export const listAdminTransactions = (page = 1, limit = 100) =>
   request<AdminTransactionListData>('GET', `/admin/transactions?page=${page}&limit=${limit}`, undefined, tok())

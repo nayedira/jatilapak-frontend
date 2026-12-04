@@ -60,7 +60,7 @@ export default function SearchPage() {
           <ArrowLeft size={24} color="#110E0F" />
         </button>
         <form className="search-form" role="search" onSubmit={(e: FormEvent) => { e.preventDefault(); submit(query) }}>
-          <input ref={inputRef} className="search-input" type="search" enterKeyHint="search"
+          <input ref={inputRef} className="search-input" type="search" enterKeyHint="search" maxLength={100}
             aria-label="Cari produk" placeholder="Cari produk..." value={query}
             onChange={(e) => setQuery(e.target.value)} />
         </form>

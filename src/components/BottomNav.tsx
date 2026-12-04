@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Home, Search, MessageCircle, User } from 'react-feather'
 
 type Tab = 'home' | 'search' | 'chat' | 'profile'
-interface Props { active: Tab }
+interface Props { active: Tab; onProfile?: () => void }
 
 export default function BottomNav({ active }: Props) {
   const navigate = useNavigate()

@@ -17,7 +17,13 @@ const KONDISI = [
   { value: 'Used', label: 'Bekas' },
   { value: 'New', label: 'Baru' },
 ]
-const SORT = [
+const SORT_WITH_QUERY = [
+  { value: '', label: 'Paling relevan' },
+  { value: '-tanggal_unggah', label: 'Terbaru' },
+  { value: 'harga', label: 'Harga terendah' },
+  { value: '-harga', label: 'Harga tertinggi' },
+]
+const SORT_DEFAULT = [
   { value: '', label: 'Terbaru' },
   { value: 'harga', label: 'Harga terendah' },
   { value: '-harga', label: 'Harga tertinggi' },
@@ -75,7 +81,7 @@ const kategoriOptions = useMemo(() => {
   }
   return opts
   }, [categories, catLoading, kategori])
-  const { items, meta, loading, loadingMore, error, hasMore, loadMore } = useProductList({
+  const { items, meta, didYouMean, loading, loadingMore, error, hasMore, loadMore } = useProductList({
     q: q || undefined,
     kategori: kategori || undefined,
     kondisi: (kondisi || undefined) as Condition | undefined,
@@ -159,7 +165,22 @@ const kategoriOptions = useMemo(() => {
           <div className="empty-state">
             <div className="empty-illus"><Search size={48} color="#110E0F" strokeWidth={1.8} /><b>?</b></div>
             <h2 className="section-title" style={{ margin: 0 }}>Produk tidak ditemukan</h2>
-            <p className="empty-desc">Coba kata kunci lain atau jelajahi kategori populer di bawah</p>
+            {didYouMean ? (
+              <p className="empty-desc">
+                Mungkin maksud kamu:{' '}
+                <button
+                  type="button"
+                  className="text-link"
+                  style={{ display: 'inline', fontWeight: 700, padding: 0 }}
+                  onClick={() => setFilter({ q: didYouMean })}
+                >
+                  {didYouMean}
+                </button>
+                ?
+              </p>
+            ) : (
+              <p className="empty-desc">Coba kata kunci lain atau jelajahi kategori populer di bawah</p>
+            )}
           </div>
           <div className="popular">
             <h2 className="section-title">Kategori Populer</h2>
@@ -180,7 +201,7 @@ const kategoriOptions = useMemo(() => {
         <OptionList value={kondisi} options={KONDISI} onPick={(v) => setFilter({ kondisi: v })} />
       </BottomSheet>
       <BottomSheet open={sheet === 'sort'} title="Urutkan" onClose={() => setSheet(null)}>
-        <OptionList value={sort} options={SORT} onPick={(v) => setFilter({ sort: v })} />
+        <OptionList value={sort} options={q ? SORT_WITH_QUERY : SORT_DEFAULT} onPick={(v) => setFilter({ sort: v })} />
       </BottomSheet>
       <BottomSheet open={sheet === 'harga'} title="Rentang harga" onClose={() => setSheet(null)}>
         <PriceForm min={minPrice} max={maxPrice} onApply={(a, b) => setFilter({ min_price: a, max_price: b })} />

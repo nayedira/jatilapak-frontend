@@ -40,7 +40,7 @@ export default function LoginPage() {
     const clean = email.trim().toLowerCase()
     try {
       const data = await login({ email_kampus: clean, password })
-      authSession.save(data.token, data.user)
+      authSession.save(data.token, data.user, data.refresh_token)
       navigate(data.user.role === 'admin' ? '/admin' : '/home', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.httpStatus === 403) {

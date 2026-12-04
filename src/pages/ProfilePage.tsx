@@ -102,11 +102,11 @@ export default function ProfilePage() {
             <span className="mi-text"><strong>Evaluasi &amp; Review</strong><small>Penilaian dari pembeli</small></span>
             <ChevronRight size={16} color="#110E0F" />
           </Link>
-          <button className="menu-item" onClick={() => setNotice('Fitur bookmark akan segera hadir.')}>
+          <Link to="/profil/favorit" className="menu-item">
             <span className="mi-icon"><Bookmark size={16} color="#110E0F" /></span>
             <span className="mi-text"><strong>Bookmark &amp; Favorit Saya</strong><small>Daftar produk yang tersimpan</small></span>
             <ChevronRight size={16} color="#110E0F" />
-          </button>
+          </Link>
           <Link to="/bantuan" className="menu-item">
             <span className="mi-icon"><HelpCircle size={16} color="#110E0F" /></span>
             <span className="mi-text"><strong>Pusat Bantuan</strong><small>Panduan aman transaksi JatiLapak</small></span>

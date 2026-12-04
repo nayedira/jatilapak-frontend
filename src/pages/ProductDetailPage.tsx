@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Flag, Image as ImageIcon, MapPin, User } from 'react-feather'
+import { ArrowLeft, Bookmark, Flag, Image as ImageIcon, MapPin, User } from 'react-feather'
 import {
-  getProduct, getSellerRating, listMeetingPoints,
-  type MeetingPoint, type ProductDetail, type ProductPhoto, type ReviewSummary,
+  addFavorite,
+  getProduct,
+  getSellerRating,
+  getSimilarProducts,
+  listMeetingPoints,
+  removeFavorite,
+  type MeetingPoint,
+  type Product,
+  type ProductDetail,
+  type ProductPhoto,
+  type ReviewSummary,
 } from '../lib/api/products'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
 import { openRoom } from '../lib/api/chat'
-import { userSignals } from '../lib/recommendations'
 import ReportModal from '../components/ReportModal'
+import ProductTile from '../components/ProductTile'
 
 const nf = new Intl.NumberFormat('id-ID')
 
@@ -71,6 +80,9 @@ export default function ProductDetailPage() {
   const location = useLocation()
 
   const [product, setProduct] = useState<ProductDetail | null>(null)
+  const [favorited, setFavorited] = useState(false)
+  const [favBusy, setFavBusy] = useState(false)
+  const [similar, setSimilar] = useState<Product[]>([])
   const [rating, setRating] = useState<ReviewSummary | null>(null)
   const [points, setPoints] = useState<MeetingPoint[]>([])
   const [loading, setLoading] = useState(true)
@@ -85,11 +97,12 @@ export default function ProductDetailPage() {
     let cancelled = false
     setLoading(true)
     setError('')
+    setSimilar([])
     getProduct(id)
       .then((p) => {
         if (cancelled) return
         setProduct(p)
-        userSignals.trackProductView(p)
+        setFavorited(Boolean(p.is_favorited))
       })
       .catch((err) => {
         if (cancelled) return
@@ -108,10 +121,11 @@ export default function ProductDetailPage() {
     return () => { cancelled = true }
   }, [id, navigate])
 
-  // Rating penjual dan titik COD (pelengkap: gagal tidak menghalangi halaman)
+  // Rating penjual, titik COD, dan produk serupa (pelengkap: gagal tidak menghalangi halaman)
   const sellerId = product?.user_id
+  const productId = product?.product_id
   useEffect(() => {
-    if (!sellerId) return
+    if (!sellerId || !productId) return
     let cancelled = false
     getSellerRating(sellerId).then((r) => { if (!cancelled) setRating(r) }).catch(() => {})
     listMeetingPoints()
@@ -121,8 +135,11 @@ export default function ProductDetailPage() {
         setPoints((list ?? []).slice(0, 3))
       })
       .catch(() => {})
+    getSimilarProducts(productId, 6)
+      .then((items) => { if (!cancelled) setSimilar(items) })
+      .catch(() => {})
     return () => { cancelled = true }
-  }, [sellerId])
+  }, [sellerId, productId])
 
   useEffect(() => {
     if (!notice) return
@@ -130,13 +147,46 @@ export default function ProductDetailPage() {
     return () => clearTimeout(t)
   }, [notice])
 
+  async function toggleFavorite() {
+    if (!product || favBusy) return
+    setFavBusy(true)
+    try {
+      const res = favorited
+        ? await removeFavorite(product.product_id)
+        : await addFavorite(product.product_id)
+      setFavorited(res.is_favorited)
+      setNotice(res.is_favorited ? 'Produk disimpan ke favorit.' : 'Produk dihapus dari favorit.')
+    } catch (err) {
+      if (err instanceof ApiError && err.httpStatus === 401) {
+        authSession.clear()
+        navigate('/login', { replace: true })
+        return
+      }
+      setNotice(err instanceof ApiError ? err.message : 'Gagal memperbarui favorit.')
+    } finally {
+      setFavBusy(false)
+    }
+  }
+
   const header = (
     <header className="detail-header">
       <button className="icon-plain" aria-label="Kembali" onClick={goBack}>
         <ArrowLeft size={24} color="#1b1b1b" />
       </button>
       <h1>Detail Produk</h1>
-      <span />
+      {product ? (
+        <button
+          className="icon-plain"
+          aria-label={favorited ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+          aria-pressed={favorited}
+          disabled={favBusy}
+          onClick={toggleFavorite}
+        >
+          <Bookmark size={22} color="#1b1b1b" fill={favorited ? '#1b1b1b' : 'none'} />
+        </button>
+      ) : (
+        <span />
+      )}
     </header>
   )
 
@@ -228,6 +278,18 @@ export default function ProductDetailPage() {
           </ul>
         ) : (
           <p className="detail-desc">Titik COD akan ditentukan bersama penjual lewat chat.</p>
+        )}
+
+        {similar.length > 0 && (
+          <>
+            <div className="divider" />
+            <h3 className="detail-h" style={{ marginBottom: 12 }}>Produk Serupa</h3>
+            <div className="result-grid" style={{ padding: 0 }}>
+              {similar.map((item) => (
+                <ProductTile key={item.product_id} product={item} variant="catalog" />
+              ))}
+            </div>
+          </>
         )}
       </main>
 

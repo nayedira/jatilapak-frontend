@@ -1,18 +1,36 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bookmark, MapPin } from 'react-feather'
-import type { Product } from '../lib/api/products'
-import { userSignals } from '../lib/recommendations'
+import { addFavorite, removeFavorite, type Product } from '../lib/api/products'
 
 const rupiah = (n: number) => 'Rp ' + new Intl.NumberFormat('id-ID').format(n)
 
-export default function ProductCard({ product }: { product: Product }) {
-  const [saved, setSaved] = useState(() => userSignals.isBookmarked(product.product_id))
+interface Props {
+  product: Product
+  initialSaved?: boolean
+  onToggle?: (productId: string, isFavorited: boolean) => void
+}
+
+export default function ProductCard({ product, initialSaved, onToggle }: Props) {
+  const [saved, setSaved] = useState(initialSaved ?? product.is_favorited ?? false)
+  const [busy, setBusy] = useState(false)
   const photo = product.fotos.find((f) => f.is_primary) ?? product.fotos[0]
   const to = `/produk/${product.product_id}`
 
-  function handleToggleBookmark() {
-    setSaved(userSignals.toggleBookmark(product))
+  async function handleToggleBookmark() {
+    if (busy) return
+    setBusy(true)
+    try {
+      const res = saved
+        ? await removeFavorite(product.product_id)
+        : await addFavorite(product.product_id)
+      setSaved(res.is_favorited)
+      onToggle?.(product.product_id, res.is_favorited)
+    } catch {
+      // biarkan state sebelumnya bila gagal
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -30,8 +48,8 @@ export default function ProductCard({ product }: { product: Product }) {
             <div className="product-loc"><MapPin size={12} color="#000" />{product.lokasi}</div>
           )}
         </Link>
-        <button className="bookmark" aria-label={saved ? 'Hapus dari simpanan' : 'Simpan produk'}
-          aria-pressed={saved} onClick={handleToggleBookmark}>
+        <button className="bookmark" aria-label={saved ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+          aria-pressed={saved} disabled={busy} onClick={handleToggleBookmark}>
           <Bookmark size={22} color="#000" fill={saved ? '#000' : 'none'} />
         </button>
       </div>
