@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import BottomNav from '../components/BottomNav'
+import { useQuery } from '@tanstack/react-query'
 import NotificationBell from '../components/NotificationBell'
 import ProductCard from '../components/ProductCard'
 import { Search } from 'react-feather'
-import { getRecommendations, type Product } from '../lib/api/products'
+import { getRecommendations } from '../lib/api/products'
 import { logoutSession } from '../lib/api/auth'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
@@ -13,37 +13,26 @@ export default function HomePage() {
   const navigate = useNavigate()
   const user = authSession.user()
 
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  function logout() {
-    void logoutSession()
-    navigate('/login', { replace: true })
-  }
+  const q = useQuery({
+    queryKey: ['recommendations', 12],
+    queryFn: () => getRecommendations(12),
+  })
 
   useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const rec = await getRecommendations(12)
-        if (cancelled) return
-        setProducts(rec.items ?? [])
-      } catch (err) {
-        if (cancelled) return
-        if (err instanceof ApiError && err.httpStatus === 401) { logout(); return } // token kedaluwarsa
-        setError(err instanceof ApiError ? err.message : 'Gagal memuat rekomendasi. Coba lagi.')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
+    if (q.error instanceof ApiError && q.error.httpStatus === 401) {
+      void logoutSession()
+      navigate('/login', { replace: true })
     }
-    load()
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [q.error, navigate])
+
+  const products = q.data?.items ?? []
+  const loading = q.isPending
+  const error = q.error
+    ? (q.error instanceof ApiError ? q.error.message : 'Gagal memuat rekomendasi. Coba lagi.')
+    : ''
 
   return (
-    <div className="app-shell">
+    <>
       <header className="app-header">
         <img className="logo" src="/logo.png" alt="JatiLapak" />
         <NotificationBell />
@@ -80,8 +69,6 @@ export default function HomePage() {
           </>
         )}
       </main>
-
-      <BottomNav active="home" />
-    </div>
+    </>
   )
 }

@@ -6,6 +6,7 @@ import VerifyOtpPage from './pages/VerifyOtpPage'
 import LoginPage from './pages/LoginPage'
 import HomePage from './pages/HomePage'
 import RequireAuth from './components/RequireAuth'
+import AppShellLayout from './components/AppShellLayout'
 import CatalogPage from './pages/CatalogPage'
 import SearchPage from './pages/SearchPage'
 import SearchResultsPage from './pages/SearchResultsPage'
@@ -34,14 +35,17 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/verify-otp" element={<VerifyOtpPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/home" element={<RequireAuth><HomePage /></RequireAuth>} />
-      <Route path="/katalog" element={<RequireAuth><CatalogPage /></RequireAuth>} />
+      <Route element={<RequireAuth><AppShellLayout /></RequireAuth>}>
+        <Route path="/home" element={<HomePage />} />
+        <Route path="/katalog" element={<CatalogPage />} />
+        <Route path="/pesan" element={<MessagesPage />} />
+        <Route path="/profil" element={<ProfilePage />} />
+      </Route>
+
       <Route path="/search" element={<RequireAuth><SearchPage /></RequireAuth>} />
       <Route path="/search/results" element={<RequireAuth><SearchResultsPage /></RequireAuth>} />
       <Route path="/produk/:id" element={<RequireAuth><ProductDetailPage /></RequireAuth>} />
-      <Route path="/pesan" element={<RequireAuth><MessagesPage /></RequireAuth>} />
       <Route path="/chat/:roomId" element={<RequireAuth><ChatRoomPage /></RequireAuth>} />
-      <Route path="/profil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
       <Route path="/profil/ubah" element={<RequireAuth><ProfileEditPage /></RequireAuth>} />
       <Route path="/profil/lapak" element={<RequireAuth><MyListingsPage /></RequireAuth>} />
       <Route path="/profil/favorit" element={<RequireAuth><FavoritesPage /></RequireAuth>} />

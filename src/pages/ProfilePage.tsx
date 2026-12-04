@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { Bookmark, ChevronRight, Edit2, HelpCircle, LogOut, Package, Star, User } from 'react-feather'
-import BottomNav from '../components/BottomNav'
 import NotificationBell from '../components/NotificationBell'
-import { getProfile, listMyProducts, type UserProfile } from '../lib/api/profile'
+import { getProfile, listMyProducts } from '../lib/api/profile'
 import { getMyFavorites } from '../lib/api/products'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
@@ -14,40 +14,35 @@ export default function ProfilePage() {
   const location = useLocation()
   const confirmLogout = useLogoutConfirm()
   const cached = authSession.user()
-
-  const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [counts, setCounts] = useState<{ active: number; sold: number } | null>(null)
-  const [favCount, setFavCount] = useState<number | null>(null)
-  const [error, setError] = useState('')
   const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice ?? '')
 
+  const profileQuery = useQuery({
+    queryKey: ['profile'],
+    queryFn: getProfile,
+  })
+
+  const countsQuery = useQuery({
+    queryKey: ['profile', 'counts'],
+    queryFn: async () => {
+      const [a, s, fav] = await Promise.all([
+        listMyProducts({ status: 'Available', limit: 1 }),
+        listMyProducts({ status: 'Sold', limit: 1 }),
+        getMyFavorites(1, 1).catch(() => null),
+      ])
+      return {
+        active: a.meta?.total ?? 0,
+        sold: s.meta?.total ?? 0,
+        favCount: fav?.meta?.total ?? null,
+      }
+    },
+  })
+
   useEffect(() => {
-    let cancelled = false
-    getProfile()
-      .then((p) => { if (!cancelled) setProfile(p) })
-      .catch((err) => {
-        if (cancelled) return
-        if (err instanceof ApiError && err.httpStatus === 401) {
-          authSession.clear()
-          navigate('/login', { replace: true })
-          return
-        }
-        setError(err instanceof ApiError ? err.message : 'Gagal memuat profil.')
-      })
-    // Jumlah listing diambil dari meta.total (limit 1), profil tidak menyertakannya.
-    Promise.all([
-      listMyProducts({ status: 'Available', limit: 1 }),
-      listMyProducts({ status: 'Sold', limit: 1 }),
-      getMyFavorites(1, 1).catch(() => null),
-    ])
-      .then(([a, s, fav]) => {
-        if (cancelled) return
-        setCounts({ active: a.meta?.total ?? 0, sold: s.meta?.total ?? 0 })
-        if (fav?.meta) setFavCount(fav.meta.total)
-      })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [navigate])
+    if (profileQuery.error instanceof ApiError && profileQuery.error.httpStatus === 401) {
+      authSession.clear()
+      navigate('/login', { replace: true })
+    }
+  }, [profileQuery.error, navigate])
 
   useEffect(() => {
     if (!notice) return
@@ -55,13 +50,20 @@ export default function ProfilePage() {
     return () => clearTimeout(t)
   }, [notice])
 
+  const profile = profileQuery.data ?? null
+  const counts = countsQuery.data ?? null
+  const favCount = counts?.favCount ?? null
+  const error = profileQuery.error
+    ? (profileQuery.error instanceof ApiError ? profileQuery.error.message : 'Gagal memuat profil.')
+    : ''
+
   const name = profile?.nama_lengkap ?? cached?.nama_lengkap ?? 'Mahasiswa'
   const avg = profile?.average_rating ?? null
   const total = profile?.total_reviews ?? 0
   const stars = avg === null ? 0 : Math.round(avg)
 
   return (
-    <div className="app-shell">
+    <>
       <header className="page-header">
         <span />
         <h1>Profil</h1>
@@ -135,7 +137,6 @@ export default function ProfilePage() {
       </main>
 
       {notice && <div className="toast" role="status">{notice}</div>}
-      <BottomNav active="profile" />
-    </div>
+    </>
   )
 }

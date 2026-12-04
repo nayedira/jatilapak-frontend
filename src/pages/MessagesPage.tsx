@@ -1,49 +1,45 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { User } from 'react-feather'
-import BottomNav from '../components/BottomNav'
 import NotificationBell from '../components/NotificationBell'
 import { listRooms, counterpartOf, type ChatRoom } from '../lib/api/chat'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
 import { fmtListTime } from '../lib/format'
-import { useLogoutConfirm } from '../hooks/useLogoutConfirm'
 
 export default function MessagesPage() {
   const navigate = useNavigate()
-  const confirmLogout = useLogoutConfirm()
   const me = authSession.user()?.user_id
-
-  const [rooms, setRooms] = useState<ChatRoom[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [unreadOnly, setUnreadOnly] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    listRooms(1, 50)
-      .then((d) => {
-        if (cancelled) return
-        setRooms([...(d.items ?? [])].sort((a, b) =>
-          +new Date(b.last_message_at ?? b.created_at) - +new Date(a.last_message_at ?? a.created_at)))
-      })
-      .catch((err) => {
-        if (cancelled) return
-        if (err instanceof ApiError && err.httpStatus === 401) {
-          authSession.clear()
-          navigate('/login', { replace: true })
-          return
-        }
-        setError(err instanceof ApiError ? err.message : 'Gagal memuat percakapan. Coba lagi.')
-      })
-      .finally(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [navigate])
+  const q = useQuery<ChatRoom[]>({
+    queryKey: ['chat', 'rooms'],
+    staleTime: 15_000,
+    queryFn: async () => {
+      const d = await listRooms(1, 50)
+      return [...(d.items ?? [])].sort(
+        (a, b) => +new Date(b.last_message_at ?? b.created_at) - +new Date(a.last_message_at ?? a.created_at),
+      )
+    },
+  })
 
+  useEffect(() => {
+    if (q.error instanceof ApiError && q.error.httpStatus === 401) {
+      authSession.clear()
+      navigate('/login', { replace: true })
+    }
+  }, [q.error, navigate])
+
+  const rooms = q.data ?? []
+  const loading = q.isPending
+  const error = q.error
+    ? (q.error instanceof ApiError ? q.error.message : 'Gagal memuat percakapan. Coba lagi.')
+    : ''
   const shown = unreadOnly ? rooms.filter((r) => (r.unread_count ?? 0) > 0) : rooms
 
   return (
-    <div className="app-shell">
+    <>
       <header className="page-header">
         <span />
         <h1>Pesan</h1>
@@ -81,7 +77,6 @@ export default function MessagesPage() {
           )
         })}
       </main>
-      <BottomNav active="chat" onProfile={confirmLogout} />
-    </div>
+    </>
   )
 }
