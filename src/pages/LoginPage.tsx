@@ -14,9 +14,10 @@ const GENERIC_ERROR = 'Email atau kata sandi salah.'
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const justVerified = (location.state as { verified?: boolean } | null)?.verified === true
+  const navState = location.state as { verified?: boolean; email?: string } | null
+  const justVerified = navState?.verified === true
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => navState?.email ?? '')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
   const [formError, setFormError] = useState('')

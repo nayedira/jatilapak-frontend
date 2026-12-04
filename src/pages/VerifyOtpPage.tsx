@@ -13,7 +13,9 @@ const EMPTY = ['', '', '', '', '', '']
 
 export default function VerifyOtpPage() {
   const navigate = useNavigate()
-  const email = pendingEmail.get()
+  // Baca sekali saat mount agar pendingEmail.clear() setelah verifikasi sukses
+  // tidak memicu redirect guard kembali ke /register sebelum navigasi ke /login selesai.
+  const [email] = useState(() => pendingEmail.get())
 
   const [digits, setDigits] = useState<string[]>(EMPTY)
   const [timers, setTimers] = useState(otpTimer.get())
@@ -25,7 +27,7 @@ export default function VerifyOtpPage() {
 
   const expiresIn = useCountdown(timers.expiresAt)
   const resendIn = useCountdown(timers.resendAt)
-  const expired = expiresIn === 0
+  const expired = timers.expiresAt !== null && expiresIn === 0
   const code = digits.join('')
 
   // Tanpa email, tidak ada yang bisa diverifikasi.
@@ -44,11 +46,13 @@ export default function VerifyOtpPage() {
     setOtpError('')
     setInfo('')
     setLoading(true)
+    let navigated = false
     try {
       await verifyOtp({ email_kampus: email!, otp: code })
       pendingEmail.clear()
       otpTimer.clear()
-      navigate('/login', { state: { verified: true }, replace: true })
+      navigated = true
+      navigate('/login', { state: { verified: true, email }, replace: true })
     } catch (err) {
       setDigits(EMPTY)
       if (err instanceof ApiError) {
@@ -66,7 +70,7 @@ export default function VerifyOtpPage() {
         setOtpError('Terjadi kesalahan. Coba lagi.')
       }
     } finally {
-      setLoading(false)
+      if (!navigated) setLoading(false)
     }
   }
 
@@ -75,6 +79,7 @@ export default function VerifyOtpPage() {
     setOtpError('')
     setInfo('')
     setResending(true)
+    let navigated = false
     try {
       await resendOtp({ email_kampus: email! })
       otpTimer.start()
@@ -82,12 +87,13 @@ export default function VerifyOtpPage() {
       setDigits(EMPTY)
       setLocked(false)
       setInfo('Kode OTP baru telah dikirim. Cek email kampus kamu.')
-        } catch (err) {
+    } catch (err) {
       if (err instanceof ApiError && err.httpStatus === 409) {
         // Akun sudah terverifikasi: tidak perlu OTP lagi
         pendingEmail.clear()
         otpTimer.clear()
-        navigate('/login', { state: { verified: true }, replace: true })
+        navigated = true
+        navigate('/login', { state: { verified: true, email }, replace: true })
         return
       }
       if (err instanceof ApiError && err.httpStatus === 429) {
@@ -97,7 +103,7 @@ export default function VerifyOtpPage() {
         setOtpError('Gagal mengirim ulang kode. Coba lagi.')
       }
     } finally {
-      setResending(false)
+      if (!navigated) setResending(false)
     }
   }
 
@@ -125,10 +131,14 @@ export default function VerifyOtpPage() {
             {resending ? 'Mengirim…' : 'Kirim ulang'}
           </button>
           {resendIn > 0 && <> (<span className="timer">{formatMMSS(resendIn)}</span>)</>}
-          <br />
-          {expired
-            ? 'Kode OTP sudah kedaluwarsa.'
-            : <>Kode berlaku <span className="timer">{formatMMSS(expiresIn)}</span></>}
+          {timers.expiresAt !== null && (
+            <>
+              <br />
+              {expired
+                ? 'Kode OTP sudah kedaluwarsa.'
+                : <>Kode berlaku <span className="timer">{formatMMSS(expiresIn)}</span></>}
+            </>
+          )}
         </p>
 
         <Button type="submit" loading={loading} disabled={!canVerify}>Verifikasi</Button>

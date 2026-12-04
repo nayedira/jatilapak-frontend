@@ -75,6 +75,7 @@ export default function RegisterPage() {
     if (Object.values(v).some(Boolean)) return
 
     setLoading(true)
+    let navigated = false
     try {
       const email = form.email_kampus.trim().toLowerCase()
       await register({
@@ -88,13 +89,14 @@ export default function RegisterPage() {
       })
       pendingEmail.set(email) // hanya email, tidak pernah password
       otpTimer.start()
+      navigated = true
       navigate('/verify-otp')
     } catch (err) {
       const hit = err instanceof ApiError && err.code ? BY_CODE[err.code] : undefined
       if (hit) setErrors((x) => ({ ...x, [hit[0]]: hit[1] }))
       else setFormError(err instanceof ApiError ? err.message : 'Terjadi kesalahan. Coba lagi.')
     } finally {
-      setLoading(false)
+      if (!navigated) setLoading(false)
     }
   }
 
