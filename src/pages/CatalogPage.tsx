@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Bell, Menu, Search } from 'react-feather'
+import { Menu, Search } from 'react-feather'
 import BottomNav from '../components/BottomNav'
+import NotificationBell from '../components/NotificationBell'
 import CategoryDrawer from '../components/CategoryDrawer'
 import ProductTile from '../components/ProductTile'
 import Button from '../components/Button'
@@ -35,9 +36,7 @@ export default function CatalogPage() {
           <span>Cari Barang...</span>
           <Search size={16} color="#110E0F" />
         </button>
-        <button className="icon-plain" aria-label="Notifikasi">
-          <Bell size={26} color="#110E0F" />
-        </button>
+        <NotificationBell size={24} />
       </header>
 
       <main className="app-main">

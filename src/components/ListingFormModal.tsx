@@ -116,9 +116,9 @@ export default function ListingFormModal({ open, product, onClose, onSaved }: Pr
         <div className="modal-head">
           <div>
             <h2 className="modal-title small-title">{editing ? 'Edit Listing' : 'Buat Lapak Baru'}</h2>
-            <p className="modal-sub">{editing ? 'Ubah informasi listing' : 'Isi informasi produk atau jasa'}</p>
+            <p className="modal-sub">{editing ? 'Ubah informasi barang' : 'Isi informasi produk atau jasa'}</p>
           </div>
-          <button className="close-sq" aria-label="Tutup" onClick={onClose} disabled={busy}><X size={18} color="#110E0F" /></button>
+          <button className="close-dot" aria-label="Tutup" onClick={onClose} disabled={busy}><X size={16} color="#fff" strokeWidth={2.5} /></button>
         </div>
 
         <div className="photo-grid">
@@ -174,11 +174,10 @@ export default function ListingFormModal({ open, product, onClose, onSaved }: Pr
         {editing && (
           <div className="lf-line">
             <span className="lf-label">Status Ketersediaan</span>
-            <select className="status-select" aria-label="Status ketersediaan" value={status}
-              onChange={(e) => setStatus(e.target.value as 'Available' | 'Sold')}>
-              <option value="Available">Tersedia</option>
-              <option value="Sold">Terjual</option>
-            </select>
+            <div className="seg" role="radiogroup" aria-label="Status ketersediaan">
+              <button type="button" role="radio" aria-checked={status === 'Sold'} className={status === 'Sold' ? 'on' : ''} onClick={() => setStatus('Sold')}>Habis</button>
+              <button type="button" role="radio" aria-checked={status === 'Available'} className={status === 'Available' ? 'on' : ''} onClick={() => setStatus('Available')}>Tersedia</button>
+            </div>
           </div>
         )}
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { MessageCircle, User } from 'react-feather'
+import { User } from 'react-feather'
 import BottomNav from '../components/BottomNav'
+import NotificationBell from '../components/NotificationBell'
 import { listRooms, counterpartOf, type ChatRoom } from '../lib/api/chat'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
@@ -43,12 +44,12 @@ export default function MessagesPage() {
 
   return (
     <div className="app-shell">
+      <header className="page-header">
+        <span />
+        <h1>Pesan</h1>
+        <NotificationBell />
+      </header>
       <main className="msg-main">
-        <header className="msg-head">
-          <MessageCircle size={28} color="#110E0F" strokeWidth={1.8} />
-          <h1>Pesan</h1>
-        </header>
-
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={!unreadOnly} className={`tab${!unreadOnly ? ' on' : ''}`} onClick={() => setUnreadOnly(false)}>Semua</button>
           <button role="tab" aria-selected={unreadOnly} className={`tab${unreadOnly ? ' on' : ''}`} onClick={() => setUnreadOnly(true)}>Belum Dibaca</button>
@@ -68,9 +69,9 @@ export default function MessagesPage() {
             <Link key={r.room_id} to={`/chat/${r.room_id}`} state={{ room: r }} className="conv-row">
               <div className="avatar"><User size={22} color="#110E0F" /></div>
               <div className="conv-main">
-                <p className="conv-name">{name}</p>
+                <p className="conv-name">{r.product?.judul_produk ?? name}</p>
                 <p className="conv-last">{r.last_message?.teks_pesan ?? 'Belum ada pesan'}</p>
-                <p className="conv-prod">{r.product?.judul_produk}</p>
+                <p className="conv-prod">{name}</p>
               </div>
               <div className="conv-meta">
                 <span>{fmtListTime(r.last_message_at ?? r.created_at)}</span>
