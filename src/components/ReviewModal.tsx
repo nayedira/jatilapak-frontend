@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Package, Star, X } from 'react-feather'
 import { ApiError } from '../lib/api/client'
 import Button from './Button'
@@ -11,13 +11,16 @@ interface Props {
   onSubmit: (score: number, text: string) => Promise<void> // melempar error jika gagal
 }
 
-export default function ReviewModal({ open, productName, counterpartName, onClose, onSubmit }: Props) {
+export default function ReviewModal(props: Props) {
+  if (!props.open) return null
+  return <ReviewModalBody {...props} />
+}
+
+function ReviewModalBody({ productName, counterpartName, onClose, onSubmit }: Props) {
   const [score, setScore] = useState(0)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => { if (open) { setScore(0); setText(''); setError('') } }, [open])
 
   async function submit() {
     if (!score || busy) return
@@ -32,7 +35,6 @@ export default function ReviewModal({ open, productName, counterpartName, onClos
     }
   }
 
-  if (!open) return null
   return (
     <div className="layer">
       <div className="layer-overlay" onClick={onClose} />

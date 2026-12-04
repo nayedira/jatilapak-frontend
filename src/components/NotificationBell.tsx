@@ -1,5 +1,5 @@
 import { Bell } from 'react-feather'
-import { useNotifications } from '../contexts/NotificationContext'
+import { useNotifications } from '../contexts/useNotifications'
 
 interface Props {
   size?: number

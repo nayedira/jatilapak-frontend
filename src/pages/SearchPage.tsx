@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Clock, Search, X } from 'react-feather'
-import { listProducts, type Product } from '../lib/api/products'
+import { listProducts } from '../lib/api/products'
 import { recentSearches } from '../lib/recentSearches'
 import { userSignals } from '../lib/recommendations'
 import { useDebounce } from '../hooks/useDebounce'
@@ -18,7 +19,6 @@ export default function SearchPage() {
   const [params] = useSearchParams()
   const [query, setQuery] = useState(params.get('q') ?? '')
   const [recent, setRecent] = useState(recentSearches.get())
-  const [suggestions, setSuggestions] = useState<Product[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
 
   const term = query.trim()
@@ -27,14 +27,13 @@ export default function SearchPage() {
   useEffect(() => { inputRef.current?.focus() }, [])
 
   // Saran produk: best-effort, error diabaikan agar tidak mengganggu pengetikan.
-  useEffect(() => {
-    if (!debounced) { setSuggestions([]); return }
-    let cancelled = false
-    listProducts({ q: debounced, limit: 5 })
-      .then((d) => { if (!cancelled) setSuggestions(d.items ?? []) })
-      .catch(() => { if (!cancelled) setSuggestions([]) })
-    return () => { cancelled = true }
-  }, [debounced])
+  const suggestQuery = useQuery({
+    queryKey: ['search-suggest', debounced],
+    queryFn: () => listProducts({ q: debounced, limit: 5 }).then((d) => d.items ?? []),
+    enabled: Boolean(debounced),
+    retry: false,
+  })
+  const suggestions = debounced ? (suggestQuery.data ?? []) : []
 
   function submit(t: string) {
     const v = t.trim()
