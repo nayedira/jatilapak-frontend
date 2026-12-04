@@ -1,0 +1,26 @@
+{
+  "name": "JatiLapak — COD Kampus Unpad",
+  "short_name": "JatiLapak",
+  "description": "Marketplace jual-beli aman dengan sistem COD khusus mahasiswa Universitas Padjadjaran.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#C1082E",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
