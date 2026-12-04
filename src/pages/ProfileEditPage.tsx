@@ -13,6 +13,7 @@ export default function ProfileEditPage() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [nama, setNama] = useState(cached?.nama_lengkap ?? '')
   const [bio, setBio] = useState('')
   const [kontak, setKontak] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -29,7 +30,7 @@ export default function ProfileEditPage() {
   useEffect(() => {
     let cancelled = false
     getProfile()
-      .then((p) => { if (cancelled) return; setProfile(p); setBio(p.bio ?? ''); setKontak(p.kontak_darurat ?? '') })
+      .then((p) => { if (cancelled) return; setProfile(p); setNama(p.nama_lengkap ?? ''); setBio(p.bio ?? ''); setKontak(p.kontak_darurat ?? '') })
       .catch((err) => {
         if (cancelled) return
         if (err instanceof ApiError && err.httpStatus === 401) { authSession.clear(); navigate('/login', { replace: true }); return }
@@ -79,11 +80,18 @@ export default function ProfileEditPage() {
       }
     }
 
+    const nextNama = nama.trim()
+    if ([...nextNama].length < 2 || [...nextNama].length > 100) {
+      setError('Nama lengkap wajib 2-100 karakter.')
+      return
+    }
+
     const nextBio = bio.trim() || null
     const nextKontak = kontak.trim() || null
+    const origNama = (profile?.nama_lengkap ?? cached?.nama_lengkap ?? '').trim()
     const origBio = (profile?.bio ?? '').trim() || null
     const origKontak = (profile?.kontak_darurat ?? '').trim() || null
-    const profileChanged = Boolean(file) || nextBio !== origBio || nextKontak !== origKontak
+    const profileChanged = Boolean(file) || nextNama !== origNama || nextBio !== origBio || nextKontak !== origKontak
 
     setBusy(true)
     try {
@@ -93,7 +101,13 @@ export default function ProfileEditPage() {
       if (profileChanged || !wantsPasswordChange) {
         let photoUrl = profile?.foto_profil_url ?? null
         if (file) photoUrl = (await uploadImage(file, 'profile')).url
-        await updateProfile({ foto_profil_url: photoUrl, bio: nextBio, kontak_darurat: nextKontak })
+        const updated = await updateProfile({
+          nama_lengkap: nextNama,
+          foto_profil_url: photoUrl,
+          bio: nextBio,
+          kontak_darurat: nextKontak,
+        })
+        authSession.updateUser({ nama_lengkap: updated.nama_lengkap })
         void queryClient.invalidateQueries({ queryKey: ['profile'] })
       }
 
@@ -136,7 +150,15 @@ export default function ProfileEditPage() {
 
         <div className="edit-field">
           <label htmlFor="nama">Nama Lengkap</label>
-          <div className="edit-input locked"><input id="nama" readOnly value={profile?.nama_lengkap ?? cached?.nama_lengkap ?? ''} /></div>
+          <div className="edit-input">
+            <input
+              id="nama"
+              maxLength={100}
+              placeholder="Masukkan nama lengkap"
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+            />
+          </div>
         </div>
         <div className="edit-field">
           <label htmlFor="npm">NPM Mahasiswa</label>

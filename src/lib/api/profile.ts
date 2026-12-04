@@ -16,7 +16,7 @@ export interface UserProfile extends AuthUser {
 
 export const getProfile = () => request<UserProfile>('GET', '/users/profile', undefined, tok())
 
-export const updateProfile = (b: { foto_profil_url?: string | null; bio?: string | null; kontak_darurat?: string | null }) =>
+export const updateProfile = (b: { nama_lengkap?: string; foto_profil_url?: string | null; bio?: string | null; kontak_darurat?: string | null }) =>
   request<UserProfile>('PUT', '/users/profile', b, tok())
 
 export const changePassword = (b: { current_password: string; new_password: string }) =>

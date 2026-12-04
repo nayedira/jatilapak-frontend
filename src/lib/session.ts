@@ -10,6 +10,7 @@ const K = {
 
 type SyncMsg =
   | { type: 'tokens'; token: string; refreshToken: string }
+  | { type: 'user'; user: AuthUser }
   | { type: 'clear' }
 
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('jl_auth_sync') : null
@@ -21,6 +22,8 @@ if (channel) {
     if (msg.type === 'tokens') {
       sessionStorage.setItem(K.token, msg.token)
       sessionStorage.setItem(K.refreshToken, msg.refreshToken)
+    } else if (msg.type === 'user') {
+      sessionStorage.setItem(K.user, JSON.stringify(msg.user))
     } else if (msg.type === 'clear') {
       sessionStorage.setItem(K.loggedOut, '1')
       sessionStorage.removeItem(K.token)
@@ -50,6 +53,13 @@ export const authSession = {
     sessionStorage.setItem(K.token, token)
     sessionStorage.setItem(K.refreshToken, refreshToken)
     channel?.postMessage({ type: 'tokens', token, refreshToken } satisfies SyncMsg)
+  },
+  updateUser(patch: Partial<AuthUser>) {
+    const current = this.user()
+    if (!current) return
+    const next: AuthUser = { ...current, ...patch }
+    sessionStorage.setItem(K.user, JSON.stringify(next))
+    channel?.postMessage({ type: 'user', user: next } satisfies SyncMsg)
   },
   token: () => sessionStorage.getItem(K.token),
   refreshToken: () => sessionStorage.getItem(K.refreshToken),

@@ -49,8 +49,17 @@ export function mockProfileRoute(method: string, path: string, body: unknown): O
 
   if (method === 'GET' && p === '/users/profile') return ok(profile)
   if (method === 'PUT' && p === '/users/profile') {
+    let nextNama = profile!.nama_lengkap
+    if (b.nama_lengkap !== undefined) {
+      const trimmed = typeof b.nama_lengkap === 'string' ? b.nama_lengkap.trim() : ''
+      if ([...trimmed].length < 2 || [...trimmed].length > 100) {
+        return { status: 400, message: 'Nama lengkap wajib 2-100 karakter.', code: 'VALIDATION_ERROR' }
+      }
+      nextNama = trimmed
+    }
     profile = {
       ...profile!,
+      nama_lengkap: nextNama,
       ...(b.foto_profil_url !== undefined ? { foto_profil_url: b.foto_profil_url as string | null } : {}),
       ...(b.bio !== undefined ? { bio: b.bio as string | null } : {}),
       ...(b.kontak_darurat !== undefined ? { kontak_darurat: b.kontak_darurat as string | null } : {}),
