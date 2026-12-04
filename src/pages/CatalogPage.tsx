@@ -1,18 +1,15 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Menu, Search } from 'react-feather'
-import BottomNav from '../components/BottomNav'
 import NotificationBell from '../components/NotificationBell'
 import CategoryDrawer from '../components/CategoryDrawer'
 import ProductTile from '../components/ProductTile'
 import Button from '../components/Button'
 import { useProductList } from '../hooks/useProductList'
-import { useLogoutConfirm } from '../hooks/useLogoutConfirm'
 import { userSignals } from '../lib/recommendations'
 
 export default function CatalogPage() {
   const navigate = useNavigate()
-  const confirmLogout = useLogoutConfirm()
   const [params, setParams] = useSearchParams()
   const kategori = params.get('kategori') ?? ''
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -27,7 +24,7 @@ export default function CatalogPage() {
   }
 
   return (
-    <div className="app-shell">
+    <>
       <header className="top-bar">
         <button className="icon-plain" aria-label="Buka kategori" onClick={() => setDrawerOpen(true)}>
           <Menu size={28} strokeWidth={3} color="#110E0F" />
@@ -66,8 +63,7 @@ export default function CatalogPage() {
         )}
       </main>
 
-      <BottomNav active="search" onProfile={confirmLogout} />
       <CategoryDrawer open={drawerOpen} selected={kategori} onSelect={pickCategory} onClose={() => setDrawerOpen(false)} />
-    </div>
+    </>
   )
 }

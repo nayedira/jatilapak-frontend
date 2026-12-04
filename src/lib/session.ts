@@ -68,6 +68,7 @@ export const authSession = {
     sessionStorage.removeItem(K.refreshToken)
     sessionStorage.removeItem(K.user)
     channel?.postMessage({ type: 'clear' } satisfies SyncMsg)
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('jl:auth-clear'))
   },
 }
 

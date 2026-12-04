@@ -5,6 +5,7 @@ import Button from '../components/Button'
 import { getProfile, updateProfile, uploadImage, validateImage, type UserProfile } from '../lib/api/profile'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
+import { queryClient } from '../lib/queryClient'
 
 export default function ProfileEditPage() {
   const navigate = useNavigate()
@@ -51,6 +52,7 @@ export default function ProfileEditPage() {
       let photoUrl = profile?.foto_profil_url ?? null
       if (file) photoUrl = (await uploadImage(file, 'profile')).url
       await updateProfile({ foto_profil_url: photoUrl, bio: bio.trim() || null, kontak_darurat: kontak.trim() || null })
+      void queryClient.invalidateQueries({ queryKey: ['profile'] })
       navigate('/profil', { replace: true, state: { notice: 'Profil berhasil diperbarui.' } })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Gagal menyimpan profil. Coba lagi.')

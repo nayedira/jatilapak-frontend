@@ -7,6 +7,7 @@ import { deleteProduct, listMyProducts } from '../lib/api/profile'
 import type { PageMeta, Product } from '../lib/api/products'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
+import { queryClient } from '../lib/queryClient'
 
 const PAGE_SIZE = 5
 type Filter = 'all' | 'Available' | 'Sold'
@@ -79,6 +80,9 @@ export default function MyListingsPage() {
     const remaining = total - (ids.length - failed)
     const lastPage = Math.max(1, Math.ceil(remaining / PAGE_SIZE))
     if (page > lastPage) setPage(lastPage)
+    void queryClient.invalidateQueries({ queryKey: ['products'] })
+    void queryClient.invalidateQueries({ queryKey: ['recommendations'] })
+    void queryClient.invalidateQueries({ queryKey: ['profile', 'counts'] })
     setReloadKey((k) => k + 1)
   }
 
@@ -173,7 +177,14 @@ export default function MyListingsPage() {
       <ConfirmDialog open={confirm} busy={deleting} message={`Apakah Anda yakin untuk menghapus ${selected.size} item List?`}
         onCancel={() => setConfirm(false)} onConfirm={doDelete} />
       <ListingFormModal open={formOpen} product={editing} onClose={() => setFormOpen(false)}
-        onSaved={(msg) => { setFormOpen(false); setNotice(msg); setReloadKey((k) => k + 1) }} />
+        onSaved={(msg) => {
+          setFormOpen(false)
+          setNotice(msg)
+          void queryClient.invalidateQueries({ queryKey: ['products'] })
+          void queryClient.invalidateQueries({ queryKey: ['recommendations'] })
+          void queryClient.invalidateQueries({ queryKey: ['profile', 'counts'] })
+          setReloadKey((k) => k + 1)
+        }} />
     </div>
   )
 }
