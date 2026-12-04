@@ -67,8 +67,8 @@ export default function CodSheet({ open, busy, onClose, onConfirm }: Props) {
         </div>
 
         <div className="pill-search">
-          <input placeholder="cari lokasi" aria-label="Cari lokasi" value={q} onChange={(e) => setQ(e.target.value)} />
-          <Search size={16} color="#110E0F" />
+          <input placeholder="Cari..." aria-label="Cari lokasi" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Search size={16} color="#737373" />
         </div>
 
         <CodMap

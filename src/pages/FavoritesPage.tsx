@@ -86,8 +86,8 @@ export default function FavoritesPage() {
       </header>
 
       <main style={{ paddingBottom: 32 }}>
-        {!loading && !error && meta && (
-          <div className={`result-count${items.length === 0 ? ' empty' : ''}`} aria-live="polite">
+        {!loading && !error && meta && items.length > 0 && (
+          <div className="result-count" aria-live="polite">
             {meta.total} produk tersimpan
           </div>
         )}

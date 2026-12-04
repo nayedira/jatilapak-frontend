@@ -99,7 +99,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout logo="md" onClose={() => navigate('/', { state: { skipIntro: true } })}>
+    <AuthLayout logo="md" onBack={() => navigate('/', { state: { skipIntro: true } })}>
       <form className="auth-card compact" onSubmit={onSubmit} noValidate>
         <h1 className="auth-title">Register</h1>
 

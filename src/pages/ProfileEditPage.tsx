@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Camera, EyeOff, Lock, User } from 'react-feather'
+import { ArrowLeft, Camera, User } from 'react-feather'
 import Button from '../components/Button'
 import { getProfile, updateProfile, uploadImage, validateImage, type UserProfile } from '../lib/api/profile'
 import { ApiError } from '../lib/api/client'
@@ -63,9 +63,15 @@ export default function ProfileEditPage() {
 
   return (
     <div className="app-shell">
-      <main className="edit-main">
-        <button className="icon-plain" aria-label="Kembali" onClick={() => navigate('/profil')}><ArrowLeft size={24} color="#110E0F" /></button>
+      <header className="detail-header">
+        <button className="icon-plain" aria-label="Kembali" onClick={() => navigate('/profil')}>
+          <ArrowLeft size={24} color="#110E0F" />
+        </button>
+        <h1>Informasi Akun</h1>
+        <span />
+      </header>
 
+      <main className="edit-main">
         <div className="edit-avatar-wrap">
           <div className="prof-avatar big">
             {shown ? <img src={shown} alt="Foto profil" /> : <User size={56} color="#C1082E" fill="#C1082E" />}
@@ -76,20 +82,17 @@ export default function ProfileEditPage() {
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onPick} />
         </div>
 
-        <h1 className="edit-title">Informasi Akun</h1>
-        <p className="edit-sub">Perbarui informasi profil mahasiswa Anda</p>
-
         <div className="edit-field">
           <label htmlFor="nama">Nama Lengkap</label>
-          <div className="edit-input locked"><input id="nama" readOnly value={profile?.nama_lengkap ?? cached?.nama_lengkap ?? ''} /><Lock size={18} color="#C1082E" /></div>
+          <div className="edit-input locked"><input id="nama" readOnly value={profile?.nama_lengkap ?? cached?.nama_lengkap ?? ''} /></div>
         </div>
         <div className="edit-field">
           <label htmlFor="npm">NPM Mahasiswa</label>
-          <div className="edit-input locked"><input id="npm" readOnly value={profile?.npm ?? cached?.npm ?? ''} /><Lock size={18} color="#C1082E" /></div>
+          <div className="edit-input locked"><input id="npm" readOnly value={profile?.npm ?? cached?.npm ?? ''} /></div>
         </div>
         <div className="edit-field">
           <label htmlFor="email">Email Kampus Unpad</label>
-          <div className="edit-input locked"><input id="email" readOnly value={profile?.email_kampus ?? cached?.email_kampus ?? ''} /><Lock size={18} color="#C1082E" /></div>
+          <div className="edit-input locked"><input id="email" readOnly value={profile?.email_kampus ?? cached?.email_kampus ?? ''} /></div>
         </div>
 
         <div className="edit-field">
@@ -106,8 +109,8 @@ export default function ProfileEditPage() {
 
         <div className="edit-field">
           <label htmlFor="pw">Kata Sandi Baru</label>
-          <div className="edit-input locked"><input id="pw" disabled placeholder="Masukkan Password Baru" /><EyeOff size={18} color="#C1082E" /></div>
-          <small>Ubah kata sandi belum tersedia.</small>
+          <div className="edit-input locked"><input id="pw" disabled placeholder="Masukkan Password Baru" /></div>
+          <small>Kosongkan jika tidak ingin mengubah kata sandi.</small>
         </div>
 
         {error && <p className="field-error" role="alert">{error}</p>}

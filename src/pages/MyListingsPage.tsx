@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Archive, ArrowLeft, ArrowRight, Check, Edit, Image as ImageIcon, Plus, Trash2 } from 'react-feather'
+import { ArrowLeft, ArrowRight, Check, Edit, Image as ImageIcon, Plus, Trash2 } from 'react-feather'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ListingFormModal from '../components/ListingFormModal'
 import { deleteProduct, listMyProducts } from '../lib/api/profile'
@@ -86,7 +86,7 @@ export default function MyListingsPage() {
     <div className="lapak-shell">
       <header className="lapak-head">
         <button className="icon-plain" aria-label="Kembali" onClick={() => navigate('/profil')}><ArrowLeft size={24} color="#110E0F" /></button>
-        <h1><Archive size={24} color="#110E0F" /> Kelola Lapak</h1>
+        <h1>Kelola Lapak</h1>
         <span />
       </header>
 
@@ -154,13 +154,17 @@ export default function MyListingsPage() {
           </div>
         )}
         <nav className="pager" aria-label="Halaman">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}><ArrowLeft size={16} /> Previous</button>
+          <button className="pager-nav" aria-label="Halaman sebelumnya" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <ArrowLeft size={18} color="#fff" />
+          </button>
           <span>
             {pageWindow(page, totalPages).map((n) => (
               <button key={n} aria-current={n === page ? 'page' : undefined} className={n === page ? 'cur' : ''} onClick={() => setPage(n)}>{n}</button>
             ))}
           </span>
-          <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next <ArrowRight size={16} /></button>
+          <button className="pager-nav" aria-label="Halaman berikutnya" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+            <ArrowRight size={18} color="#fff" />
+          </button>
         </nav>
       </div>
 

@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Bookmark, Flag, Image as ImageIcon, MapPin, User } from 'react-feather'
+import { ArrowLeft, Bookmark, Flag, Image as ImageIcon, User } from 'react-feather'
 import {
   addFavorite,
   getProduct,
   getSellerRating,
   getSimilarProducts,
-  listMeetingPoints,
   removeFavorite,
-  type MeetingPoint,
   type Product,
   type ProductDetail,
   type ProductPhoto,
@@ -84,7 +82,6 @@ export default function ProductDetailPage() {
   const [favBusy, setFavBusy] = useState(false)
   const [similar, setSimilar] = useState<Product[]>([])
   const [rating, setRating] = useState<ReviewSummary | null>(null)
-  const [points, setPoints] = useState<MeetingPoint[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -121,20 +118,13 @@ export default function ProductDetailPage() {
     return () => { cancelled = true }
   }, [id, navigate])
 
-  // Rating penjual, titik COD, dan produk serupa (pelengkap: gagal tidak menghalangi halaman)
+  // Rating penjual dan produk serupa (pelengkap: gagal tidak menghalangi halaman)
   const sellerId = product?.user_id
   const productId = product?.product_id
   useEffect(() => {
     if (!sellerId || !productId) return
     let cancelled = false
     getSellerRating(sellerId).then((r) => { if (!cancelled) setRating(r) }).catch(() => {})
-    listMeetingPoints()
-      .then((m) => {
-        if (cancelled) return
-        const list = Array.isArray(m) ? m : m.items
-        setPoints((list ?? []).slice(0, 3))
-      })
-      .catch(() => {})
     getSimilarProducts(productId, 6)
       .then((items) => { if (!cancelled) setSimilar(items) })
       .catch(() => {})
@@ -243,7 +233,7 @@ export default function ProductDetailPage() {
         <PhotoCarousel photos={product.fotos} title={product.judul_produk} />
 
         <h2 className="detail-title">{product.judul_produk}</h2>
-        <p className="detail-price">Rp {nf.format(product.harga)}</p>
+        <p className="detail-price">Rp{nf.format(product.harga)}</p>
         <div className="tags">
           <span className="tag">{product.kategori}</span>
           <span className="tag">{product.kondisi_barang === 'Used' ? 'Pre-loved' : 'Baru'}</span>
@@ -266,19 +256,6 @@ export default function ProductDetailPage() {
             <Stars rating={rating} />
           </div>
         </div>
-
-        <div className="divider" />
-
-        <h3 className="cod-head"><MapPin size={16} color="#000" /> Rekomendasi Titik COD</h3>
-        {points.length > 0 ? (
-          <ul className="cod-list">
-            {points.map((p) => (
-              <li key={p.location_id}><MapPin size={14} color="#757575" />{p.nama_titik_temu}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="detail-desc">Titik COD akan ditentukan bersama penjual lewat chat.</p>
-        )}
 
         {similar.length > 0 && (
           <>

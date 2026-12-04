@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Bookmark, ChevronRight, Edit2, HelpCircle, LogOut, Package, Star, User } from 'react-feather'
 import BottomNav from '../components/BottomNav'
+import NotificationBell from '../components/NotificationBell'
 import { getProfile, listMyProducts, type UserProfile } from '../lib/api/profile'
+import { getMyFavorites } from '../lib/api/products'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
 import { useLogoutConfirm } from '../hooks/useLogoutConfirm'
@@ -15,6 +17,7 @@ export default function ProfilePage() {
 
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [counts, setCounts] = useState<{ active: number; sold: number } | null>(null)
+  const [favCount, setFavCount] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState((location.state as { notice?: string } | null)?.notice ?? '')
 
@@ -32,8 +35,16 @@ export default function ProfilePage() {
         setError(err instanceof ApiError ? err.message : 'Gagal memuat profil.')
       })
     // Jumlah listing diambil dari meta.total (limit 1), profil tidak menyertakannya.
-    Promise.all([listMyProducts({ status: 'Available', limit: 1 }), listMyProducts({ status: 'Sold', limit: 1 })])
-      .then(([a, s]) => { if (!cancelled) setCounts({ active: a.meta?.total ?? 0, sold: s.meta?.total ?? 0 }) })
+    Promise.all([
+      listMyProducts({ status: 'Available', limit: 1 }),
+      listMyProducts({ status: 'Sold', limit: 1 }),
+      getMyFavorites(1, 1).catch(() => null),
+    ])
+      .then(([a, s, fav]) => {
+        if (cancelled) return
+        setCounts({ active: a.meta?.total ?? 0, sold: s.meta?.total ?? 0 })
+        if (fav?.meta) setFavCount(fav.meta.total)
+      })
       .catch(() => {})
     return () => { cancelled = true }
   }, [navigate])
@@ -51,13 +62,19 @@ export default function ProfilePage() {
 
   return (
     <div className="app-shell">
+      <header className="page-header">
+        <span />
+        <h1>Profil</h1>
+        <NotificationBell />
+      </header>
+
       <main className="prof-main">
         {error && <p className="field-error" role="alert" style={{ textAlign: 'center' }}>{error}</p>}
 
         <div className="prof-avatar">
           {profile?.foto_profil_url ? <img src={profile.foto_profil_url} alt="" /> : <User size={44} color="#C1082E" fill="#C1082E" />}
         </div>
-        <h1 className="prof-name">{name}</h1>
+        <h2 className="prof-name">{name}</h2>
         <p className="prof-rating">
           {avg === null ? (
             <span>Belum ada ulasan</span>
@@ -73,17 +90,16 @@ export default function ProfilePage() {
 
         <Link to="/profil/ubah" className="prof-edit-btn"><Edit2 size={14} color="#110E0F" /> Ubah Profil</Link>
 
-        <section className="prof-card gray">
+        <section className="prof-card">
           <dl className="prof-dl">
-            <div><dt>NAMA</dt><dd>{name}</dd></div>
+            <div><dt>Nama</dt><dd>{name}</dd></div>
             <div><dt>NPM</dt><dd>{profile?.npm ?? cached?.npm ?? '-'}</dd></div>
-            <div><dt>EMAIL</dt><dd>{profile?.email_kampus ?? cached?.email_kampus ?? '-'}</dd></div>
-            <div><dt>SANDI</dt><dd className="dots">• • • • • • •</dd></div>
+            <div><dt>Email</dt><dd>{profile?.email_kampus ?? cached?.email_kampus ?? '-'}</dd></div>
           </dl>
         </section>
 
         <section className="prof-card">
-          <h2 className="prof-h2">INFORMASI AKUN &amp; JUALAN</h2>
+          <h2 className="prof-h2">Informasi Akun dan Jualan</h2>
           <div className="metrics">
             <div className="metric"><strong>{counts?.active ?? '–'}</strong><span>Listing Aktif</span></div>
             <div className="metric"><strong>{counts?.sold ?? '–'}</strong><span>Terjual</span></div>
@@ -105,6 +121,7 @@ export default function ProfilePage() {
           <Link to="/profil/favorit" className="menu-item">
             <span className="mi-icon"><Bookmark size={16} color="#110E0F" /></span>
             <span className="mi-text"><strong>Bookmark &amp; Favorit Saya</strong><small>Daftar produk yang tersimpan</small></span>
+            {favCount !== null && <span className="mi-badge">{favCount} Item</span>}
             <ChevronRight size={16} color="#110E0F" />
           </Link>
           <Link to="/bantuan" className="menu-item">

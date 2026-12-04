@@ -396,7 +396,7 @@ export default function ChatRoomPage() {
                     <span>{meetingLabel(meeting)}</span>
                     {meeting.status === 'Proposed' && meeting.proposed_by === me && <span className="cod-small">Menunggu {peer.name} menyetujui</span>}
                     {mapsUrl(meeting) && (
-                      <a href={mapsUrl(meeting)!} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} color="#fff" /> Buka di Google Maps</a>
+                      <a href={mapsUrl(meeting)!} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} color="#C1082E" /> Buka di Google Maps</a>
                     )}
                   </div>
                   {meeting.status === 'Proposed' && meeting.proposed_by !== me && (

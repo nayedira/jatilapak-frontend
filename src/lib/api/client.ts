@@ -88,7 +88,7 @@ export function refreshAccessToken(): Promise<string | null> {
 }
 
 async function doFetch(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
   token?: string | null,
@@ -117,7 +117,7 @@ async function doFetch(
 
 // `path` relatif terhadap prefix, contoh: '/auth/login'
 export async function request<T>(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
   token?: string | null,

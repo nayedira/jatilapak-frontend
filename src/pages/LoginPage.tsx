@@ -64,7 +64,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout logo="lg" onClose={() => navigate('/', { state: { skipIntro: true } })}>
+    <AuthLayout logo="lg" onBack={() => navigate('/', { state: { skipIntro: true } })}>
       <form className="auth-card roomy" onSubmit={onSubmit} noValidate>
         <h1 className="auth-title">Masuk</h1>
 

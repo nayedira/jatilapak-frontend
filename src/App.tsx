@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
+import { NotificationProvider } from './contexts/NotificationContext'
 import SplashPage from './pages/SplashPage'
 import RegisterPage from './pages/RegisterPage'
 import VerifyOtpPage from './pages/VerifyOtpPage'
@@ -27,7 +28,8 @@ import AdminSettingsPage from './pages/admin/AdminSettingsPage'
 
 export default function App() {
   return (
-    <Routes>
+    <NotificationProvider>
+      <Routes>
       <Route path="/" element={<SplashPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/verify-otp" element={<VerifyOtpPage />} />
@@ -53,6 +55,7 @@ export default function App() {
       <Route path="/admin/lapak" element={<RequireAdmin><AdminListingsPage /></RequireAdmin>} />
       <Route path="/admin/pengguna" element={<RequireAdmin><AdminUsersPage /></RequireAdmin>} />
       <Route path="/admin/pengaturan" element={<RequireAdmin><AdminSettingsPage /></RequireAdmin>} />
-    </Routes>
+      </Routes>
+    </NotificationProvider>
   )
 }
