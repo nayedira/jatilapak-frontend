@@ -2,7 +2,7 @@ import type { ApiEnvelope, TokenPairData } from './types'
 import { mockRequest } from './mock'
 import { authSession } from '../session'
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL as string
+const BASE_URL = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(/\/+$/, '')
 const PREFIX = (import.meta.env.VITE_API_PREFIX as string | undefined) ?? '/api/v1'
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
