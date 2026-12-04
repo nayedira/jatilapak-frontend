@@ -438,7 +438,11 @@ select.input:disabled { background-color: #f8fafc; }
   background: #fff; border-top: 1px solid var(--main-3, #c1082e);
   border-radius: 40px 40px 0 0;
 }
-.nav-btn { background: none; border: 0; padding: 8px; cursor: pointer; display: grid; place-items: center; }
+.nav-btn { position: relative; background: none; border: 0; padding: 8px; cursor: pointer; display: grid; place-items: center; }
+.nav-dot {
+  position: absolute; top: 5px; right: 5px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--main-3, #c1082e); border: 1.5px solid #fff;
+}
 .nav-btn:disabled { cursor: default; }
 
 /* ---------- Token tambahan ---------- */

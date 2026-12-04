@@ -15,6 +15,7 @@ import {
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
 import { openRoom } from '../lib/api/chat'
+import { getReviews } from '../lib/api/profile'
 import { queryClient } from '../lib/queryClient'
 import ReportModal from '../components/ReportModal'
 import ProductTile from '../components/ProductTile'
@@ -82,6 +83,7 @@ export default function ProductDetailPage() {
   const [notice, setNotice] = useState('')
   const [opening, setOpening] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const [reviewsOpen, setReviewsOpen] = useState(false)
 
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/katalog'))
 
@@ -99,6 +101,12 @@ export default function ProductDetailPage() {
     queryKey: ['seller-rating', sellerId],
     queryFn: () => getSellerRating(sellerId!),
     enabled: Boolean(sellerId),
+  })
+
+  const sellerReviewsQuery = useQuery({
+    queryKey: ['seller-reviews', sellerId],
+    queryFn: () => getReviews(sellerId!, 1, 5),
+    enabled: Boolean(sellerId) && reviewsOpen,
   })
 
   const similarQuery = useQuery({
@@ -235,7 +243,7 @@ export default function ProductDetailPage() {
         <p className="detail-price">Rp{nf.format(product.harga)}</p>
         <div className="tags">
           <span className="tag">{product.kategori}</span>
-          <span className="tag">{product.kondisi_barang === 'Used' ? 'Pre-loved' : 'Baru'}</span>
+          <span className="tag">{product.kondisi_barang === 'Used' ? 'Bekas' : 'Baru'}</span>
           {sold && <span className="tag sold">Terjual</span>}
         </div>
 
@@ -250,11 +258,38 @@ export default function ProductDetailPage() {
               ? <img src={product.seller.foto_profil_url} alt="" />
               : <User size={22} color="#757575" aria-hidden="true" />}
           </div>
-          <div>
+          <div style={{ flex: 1 }}>
             <p className="seller-name">{product.seller.nama_lengkap}</p>
-            <Stars rating={rating} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Stars rating={rating} />
+              {rating && rating.total_reviews > 0 && (
+                <button
+                  type="button"
+                  className="icon-plain"
+                  onClick={() => setReviewsOpen((v) => !v)}
+                  style={{ fontSize: 12, color: '#C1082E', fontWeight: 600 }}
+                >
+                  {reviewsOpen ? 'Tutup ulasan' : 'Lihat ulasan'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
+
+        {reviewsOpen && (
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {sellerReviewsQuery.isPending && <p style={{ fontSize: 13, color: '#666' }}>Memuat ulasan...</p>}
+            {sellerReviewsQuery.data?.items.map((rev) => (
+              <div key={rev.review_id} style={{ padding: '10px 12px', borderRadius: 10, background: '#f7f7f7', fontSize: 13 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ color: '#C1082E' }}>{'★'.repeat(rev.skor_rating)}<span style={{ color: '#ccc' }}>{'★'.repeat(5 - rev.skor_rating)}</span></span>
+                  <span style={{ fontSize: 11, color: '#777' }}>{new Date(rev.waktu_ulasan).toLocaleDateString('id-ID')}</span>
+                </div>
+                <p style={{ margin: 0, color: '#222' }}>{rev.teks_ulasan}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
         {similar.length > 0 && (
           <>

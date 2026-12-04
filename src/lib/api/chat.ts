@@ -43,7 +43,7 @@ export interface ChatRoom {
   last_message?: ChatMessage | null
   unread_count?: number
   // BELUM ada di kontrak (lihat catatan): dipakai kalau backend menambahkannya
-  counterpart?: { user_id: string; nama_lengkap: string } | null
+  counterpart?: { user_id: string; nama_lengkap: string; foto_profil_url?: string | null } | null
   meeting_point?: ChatMeetingPoint | null
 }
 
@@ -54,7 +54,11 @@ export function counterpartOf(room: ChatRoom, me?: string) {
     room.counterpart?.nama_lengkap ??
     (iAmBuyer ? room.product?.seller?.nama_lengkap : undefined) ??
     (iAmBuyer ? 'Penjual' : 'Pembeli')
-  return { id, name }
+  const avatar =
+    room.counterpart?.foto_profil_url ??
+    (iAmBuyer ? room.product?.seller?.foto_profil_url : null) ??
+    null
+  return { id, name, avatar }
 }
 
 export const REPORT_REASONS = ['Akun Fiktif', 'Penipuan', 'Spam', 'Barang Terlarang'] as const
@@ -86,8 +90,30 @@ export const agreeMeetingPoint = (roomId: string, meetingId: string) =>
 export const setProductStatus = (productId: string, status: 'Available' | 'Sold') =>
   request<unknown>('PUT', `/products/${encodeURIComponent(productId)}/status`, { status_stok: status }, tok())
 
-export const createReview = (productId: string, score: number, text: string) =>
-  request<unknown>('POST', '/reviews', { product_id: productId, skor_rating: score, teks_ulasan: text }, tok())
+export const createReview = (productId: string, score: number, text: string, revieweeId?: string) =>
+  request<unknown>(
+    'POST',
+    '/reviews',
+    { product_id: productId, ...(revieweeId ? { reviewee_id: revieweeId } : {}), skor_rating: score, teks_ulasan: text },
+    tok(),
+  )
 
-export const createReport = (targetType: 'user' | 'product', targetId: string, reason: ReportReason, description: string) =>
-  request<unknown>('POST', '/reports', { target_type: targetType, target_id: targetId, alasan: reason, deskripsi_laporan: description }, tok())
+export const createReport = (
+  targetType: 'user' | 'product',
+  targetId: string,
+  reason: ReportReason,
+  description: string,
+  evidenceUrl?: string,
+) =>
+  request<unknown>(
+    'POST',
+    '/reports',
+    {
+      target_type: targetType,
+      target_id: targetId,
+      alasan: reason,
+      deskripsi_laporan: description,
+      ...(evidenceUrl ? { bukti_foto_url: evidenceUrl } : {}),
+    },
+    tok(),
+  )
