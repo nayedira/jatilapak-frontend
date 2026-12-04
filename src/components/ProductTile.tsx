@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bookmark, Image as ImageIcon } from 'react-feather'
-import { addFavorite, removeFavorite, type Product } from '../lib/api/products'
+import { addFavorite, getProduct, removeFavorite, type Product } from '../lib/api/products'
+import { queryClient } from '../lib/queryClient'
 
 const nf = new Intl.NumberFormat('id-ID')
 
@@ -27,6 +28,13 @@ export default function ProductTile({
   const to = `/produk/${product.product_id}`
   const displayBookmark = showBookmark ?? variant === 'catalog'
   const isSold = product.status_stok === 'Sold'
+  const prefetch = () => {
+    void queryClient.prefetchQuery({
+      queryKey: ['product', product.product_id],
+      queryFn: () => getProduct(product.product_id),
+      staleTime: 60_000,
+    })
+  }
 
   async function handleToggle() {
     if (busy) return
@@ -45,8 +53,8 @@ export default function ProductTile({
   }
 
   return (
-    <article className={`tile tile-${variant}`}>
-      <Link to={to} className="tile-photo" aria-label={`Lihat ${product.judul_produk}`} style={{ position: 'relative' }}>
+    <article className={`tile tile-${variant}`} onPointerEnter={prefetch}>
+      <Link to={to} className="tile-photo" aria-label={`Lihat ${product.judul_produk}`} style={{ position: 'relative' }} onFocus={prefetch}>
         {photo
           ? <img src={photo.url} alt="" loading="lazy" />
           : <ImageIcon size={40} color="#110E0F" aria-hidden="true" />}
