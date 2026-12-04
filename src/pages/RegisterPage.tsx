@@ -106,12 +106,12 @@ export default function RegisterPage() {
         {formError && <Alert kind="error">{formError}</Alert>}
 
         <TextField label="Nama" required autoComplete="name"
-          value={form.nama_lengkap} onChange={set('nama_lengkap')} error={errors.nama_lengkap} />
+          value={form.nama_lengkap} onChange={set('nama_lengkap')} error={errors.nama_lengkap} placeholder="Masukkan teks..." />
 
         <TextField label="NPM" required inputMode="numeric" maxLength={12}
-          value={form.npm} onChange={(v) => set('npm')(v.replace(/\D/g, ''))} error={errors.npm} />
+          value={form.npm} onChange={(v) => set('npm')(v.replace(/\D/g, ''))} error={errors.npm} placeholder="Masukkan teks..." />
 
-        <SelectField label="Kampus" required placeholder="Pilih Kampus"
+        <SelectField label="Fakultas" required placeholder="Pilih Fakultas"
           options={FAKULTAS} value={form.fakultas} onChange={onFakultas} error={errors.fakultas} />
 
         <SelectField label="Program Studi" required placeholder="Pilih Program Studi"
@@ -119,14 +119,14 @@ export default function RegisterPage() {
           value={form.program_studi} onChange={set('program_studi')} error={errors.program_studi} />
 
         <TextField label="Email" required type="email" autoComplete="email"
-          hint="Domain @mail.unpad.ac.id" placeholder="nama@mail.unpad.ac.id"
+          hint="Domain unpad.ac.id" placeholder="nama@mail.unpad.ac.id"
           value={form.email_kampus} onChange={set('email_kampus')} error={errors.email_kampus} />
 
         <TextField label="Kata Sandi" required type="password" autoComplete="new-password"
-          value={form.password} onChange={set('password')} error={errors.password} />
+          value={form.password} onChange={set('password')} error={errors.password} placeholder="Masukkan kata sandi..." />
 
         <TextField label="Konfirmasi Kata Sandi" required type="password" autoComplete="new-password"
-          value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
+          value={form.confirm} onChange={set('confirm')} error={errors.confirm} placeholder="Konfirmasi kata sandi..." />
 
         <Button type="submit" loading={loading}>Daftar</Button>
 

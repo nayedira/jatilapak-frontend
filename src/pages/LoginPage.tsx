@@ -72,10 +72,10 @@ export default function LoginPage() {
         {formError && <Alert kind="error">{formError}</Alert>}
 
         <TextField label="Email" type="email" autoComplete="email" required
-          value={email} onChange={setEmail} error={errors.email} />
+          value={email} onChange={setEmail} error={errors.email} placeholder="nama@mail.unpad.ac.id" />
 
         <TextField label="Kata Sandi" type="password" autoComplete="current-password" required
-          value={password} onChange={setPassword} error={errors.password} />
+          value={password} onChange={setPassword} error={errors.password} placeholder="Masukkan kata sandi" />
 
         <Button type="submit" loading={loading}>Masuk</Button>
 
@@ -87,11 +87,12 @@ export default function LoginPage() {
             Fitur lupa kata sandi belum tersedia. Silakan hubungi admin JatiLapak.
           </p>
         )}
+
+        <p className="login-register">
+          Belum memiliki akun? <Link to="/register">Daftar</Link>
+        </p>
       </form>
 
-      <p className="auth-footer">
-        Belum memiliki akun? <Link className="auth-link" to="/register">Daftar</Link>
-      </p>
     </AuthLayout>
   )
 }

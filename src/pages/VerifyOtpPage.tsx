@@ -92,7 +92,10 @@ export default function VerifyOtpPage() {
       }
       if (err instanceof ApiError && err.httpStatus === 429) {
         setInfo('Tunggu beberapa saat sebelum kirim ulang kode.')
-      } 
+      }
+      else {
+        setOtpError('Gagal mengirim ulang kode. Coba lagi.')
+      }
     } finally {
       setResending(false)
     }
