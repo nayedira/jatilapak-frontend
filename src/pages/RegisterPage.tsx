@@ -21,7 +21,7 @@ type Field =
 type Errors = Partial<Record<Field, string>>
 
 const BY_CODE: Record<string, [Field, string]> = {
-  EMAIL_DOMAIN_INVALID: ['email_kampus', 'Gunakan email kampus @mail.unpad.ac.id'],
+  EMAIL_DOMAIN_INVALID: ['email_kampus', 'Gunakan email resmi @mail.unpad.ac.id tanpa alias (+)'],
   EMAIL_TAKEN: ['email_kampus', 'Email sudah terdaftar'],
   NPM_INVALID: ['npm', 'NPM harus tepat 12 digit angka'],
   NPM_TAKEN: ['npm', 'NPM sudah terdaftar'],

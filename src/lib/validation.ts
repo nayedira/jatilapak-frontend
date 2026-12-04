@@ -1,7 +1,15 @@
+const UNPAD_EMAIL_RE = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?@mail\.unpad\.ac\.id$/
+
 export const validateEmail = (v: string) => {
-  if (!v.trim()) return 'Email wajib diisi'
-  if (!v.trim().toLowerCase().endsWith('@mail.unpad.ac.id'))
+  const clean = v.trim().toLowerCase()
+  if (!clean) return 'Email wajib diisi'
+  if (!clean.endsWith('@mail.unpad.ac.id'))
     return 'Gunakan email kampus @mail.unpad.ac.id'
+  const local = clean.slice(0, clean.indexOf('@'))
+  if (local.includes('+'))
+    return 'Email tidak boleh menggunakan alias (+)'
+  if (clean.length > 100 || local.includes('..') || !UNPAD_EMAIL_RE.test(clean))
+    return 'Format email @mail.unpad.ac.id tidak valid'
 }
 
 export const validateNpm = (v: string) => {
