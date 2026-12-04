@@ -9,6 +9,7 @@ export function useProductList(query: ProductQuery) {
   const key = JSON.stringify(query)
   const [items, setItems] = useState<Product[]>([])
   const [meta, setMeta] = useState<PageMeta | null>(null)
+  const [didYouMean, setDidYouMean] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
@@ -26,8 +27,15 @@ export function useProductList(query: ProductQuery) {
     let cancelled = false
     setLoading(true)
     setError('')
+    setDidYouMean(null)
     listProducts({ ...query, page: 1 })
-      .then((d) => { if (!cancelled) { setItems(d.items ?? []); setMeta(d.meta ?? null) } })
+      .then((d) => {
+        if (!cancelled) {
+          setItems(d.items ?? [])
+          setMeta(d.meta ?? null)
+          setDidYouMean(d.did_you_mean ?? null)
+        }
+      })
       .catch((e) => { if (!cancelled) fail(e) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -45,5 +53,5 @@ export function useProductList(query: ProductQuery) {
   }
 
   const hasMore = !!meta && meta.page < meta.total_page
-  return { items, meta, loading, loadingMore, error, hasMore, loadMore }
+  return { items, meta, didYouMean, loading, loadingMore, error, hasMore, loadMore }
 }

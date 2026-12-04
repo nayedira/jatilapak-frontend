@@ -49,7 +49,16 @@ export interface AuthUser {
   status_verifikasi: string
   tanggal_registrasi: string
 }
-export interface LoginData {
+export interface RefreshTokenPayload {
+  refresh_token: string
+}
+
+export interface TokenPairData {
   token: string
+  refresh_token: string
+  expires_in: number
+}
+
+export interface LoginData extends TokenPairData {
   user: AuthUser
 }

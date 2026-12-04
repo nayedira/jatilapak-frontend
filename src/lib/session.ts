@@ -1,6 +1,34 @@
 import type { AuthUser } from './api/types'
 
-const K = { email: 'jl_pending_email', token: 'jl_token', user: 'jl_user', loggedOut: 'jl_logged_out' }
+const K = {
+  email: 'jl_pending_email',
+  token: 'jl_token',
+  refreshToken: 'jl_refresh_token',
+  user: 'jl_user',
+  loggedOut: 'jl_logged_out',
+}
+
+type SyncMsg =
+  | { type: 'tokens'; token: string; refreshToken: string }
+  | { type: 'clear' }
+
+const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('jl_auth_sync') : null
+
+if (channel) {
+  channel.onmessage = (ev: MessageEvent<SyncMsg>) => {
+    const msg = ev.data
+    if (!msg) return
+    if (msg.type === 'tokens') {
+      sessionStorage.setItem(K.token, msg.token)
+      sessionStorage.setItem(K.refreshToken, msg.refreshToken)
+    } else if (msg.type === 'clear') {
+      sessionStorage.setItem(K.loggedOut, '1')
+      sessionStorage.removeItem(K.token)
+      sessionStorage.removeItem(K.refreshToken)
+      sessionStorage.removeItem(K.user)
+    }
+  }
+}
 
 export const pendingEmail = {
   set: (v: string) => sessionStorage.setItem(K.email, v),
@@ -9,12 +37,22 @@ export const pendingEmail = {
 }
 
 export const authSession = {
-  save(token: string, user: AuthUser) {
+  save(token: string, user: AuthUser, refreshToken?: string | null) {
     sessionStorage.removeItem(K.loggedOut)
     sessionStorage.setItem(K.token, token)
+    if (refreshToken !== undefined) {
+      if (refreshToken) sessionStorage.setItem(K.refreshToken, refreshToken)
+      else sessionStorage.removeItem(K.refreshToken)
+    }
     sessionStorage.setItem(K.user, JSON.stringify(user))
   },
+  updateTokens(token: string, refreshToken: string) {
+    sessionStorage.setItem(K.token, token)
+    sessionStorage.setItem(K.refreshToken, refreshToken)
+    channel?.postMessage({ type: 'tokens', token, refreshToken } satisfies SyncMsg)
+  },
   token: () => sessionStorage.getItem(K.token),
+  refreshToken: () => sessionStorage.getItem(K.refreshToken),
   user(): AuthUser | null {
     try {
       const raw = sessionStorage.getItem(K.user)
@@ -27,7 +65,9 @@ export const authSession = {
   clear() {
     sessionStorage.setItem(K.loggedOut, '1')
     sessionStorage.removeItem(K.token)
+    sessionStorage.removeItem(K.refreshToken)
     sessionStorage.removeItem(K.user)
+    channel?.postMessage({ type: 'clear' } satisfies SyncMsg)
   },
 }
 

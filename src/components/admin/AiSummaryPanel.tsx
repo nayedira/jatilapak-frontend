@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react'
-import { Cpu, Eye } from 'react-feather'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, Cpu, Eye, RefreshCw } from 'react-feather'
 import {
+  getReportAiSummary,
+  listReportAiSummaries,
   reportedTargetLabel,
+  shortId,
   summarizeReportsWithAi,
   type AdminReport,
   type AiSummaryData,
@@ -67,12 +70,45 @@ export default function AiSummaryPanel({ reports, onOpenReport, onUnauthorized }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<{ target: TargetGroup; data: AiSummaryData } | null>(null)
+  const [savedList, setSavedList] = useState<AiSummaryData[]>([])
 
   const activeKey = selectedKey && groups.some((g) => g.key === selectedKey) ? selectedKey : (groups[0]?.key ?? '')
   const activeGroup = groups.find((g) => g.key === activeKey) ?? null
 
-  async function handleSummarize() {
+  // Muat daftar target yang sudah punya ringkasan tersimpan (tidak memanggil Gemini).
+  useEffect(() => {
+    let cancelled = false
+    listReportAiSummaries({ page: 1, limit: 20 })
+      .then((res) => { if (!cancelled) setSavedList(res.items ?? []) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  // Muat ringkasan tersimpan untuk target aktif tanpa memanggil Gemini (404 = belum ada).
+  useEffect(() => {
+    if (!activeGroup) { setResult(null); return }
+    let cancelled = false
+    setError('')
+    getReportAiSummary(activeGroup.targetType, activeGroup.targetId)
+      .then((data) => {
+        if (!cancelled) setResult({ target: activeGroup, data: { ...data, cached: true } })
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof ApiError && err.httpStatus === 401) {
+          onUnauthorized()
+          return
+        }
+        setResult(null)
+      })
+    return () => { cancelled = true }
+  }, [activeGroup, onUnauthorized])
+
+  async function handleSummarize(force = false) {
     if (!activeGroup || loading) return
+    if (force && !window.confirm('Generate ulang akan menimpa ringkasan AI lama dan memakai kuota Gemini. Lanjutkan?')) {
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -81,8 +117,12 @@ export default function AiSummaryPanel({ reports, onOpenReport, onUnauthorized }
         target_type: activeGroup.targetType,
         target_id: activeGroup.targetId,
         limit: safeLimit,
+        force,
       })
       setResult({ target: activeGroup, data })
+      listReportAiSummaries({ page: 1, limit: 20 })
+        .then((res) => setSavedList(res.items ?? []))
+        .catch(() => {})
     } catch (err) {
       if (err instanceof ApiError && err.httpStatus === 401) {
         onUnauthorized()
@@ -96,7 +136,7 @@ export default function AiSummaryPanel({ reports, onOpenReport, onUnauthorized }
               : 'Batas permintaan AI tercapai (maks 10/jam per admin).',
           )
         } else if (err.httpStatus === 503) {
-          setError('Layanan Gemini AI belum tersedia karena GEMINI_API_KEY belum dikonfigurasi di backend (503).')
+          setError('AI belum dikonfigurasi di backend (GEMINI_API_KEY kosong).')
         } else if (err.httpStatus === 504) {
           setError('Ringkasan AI melewati batas waktu 15 detik (504). Silakan coba lagi.')
         } else if (err.httpStatus === 502) {
@@ -167,11 +207,24 @@ export default function AiSummaryPanel({ reports, onOpenReport, onUnauthorized }
           className="adm-btn adm-btn-primary"
           style={{ height: 42, padding: '0 20px' }}
           disabled={!activeGroup || loading}
-          onClick={handleSummarize}
+          onClick={() => handleSummarize(false)}
         >
           <Cpu size={16} />
-          <span>{loading ? 'Meringkas via Gemini...' : 'Buat Ringkasan AI'}</span>
+          <span>{loading ? 'Meringkas via Gemini...' : 'Ringkas dengan AI'}</span>
         </button>
+
+        {result && (
+          <button
+            type="button"
+            className="adm-btn adm-btn-dark"
+            style={{ height: 42, padding: '0 16px' }}
+            disabled={!activeGroup || loading}
+            onClick={() => handleSummarize(true)}
+          >
+            <RefreshCw size={15} />
+            <span>Generate Ulang</span>
+          </button>
+        )}
       </div>
 
       {error && (
@@ -193,8 +246,25 @@ export default function AiSummaryPanel({ reports, onOpenReport, onUnauthorized }
       {!loading && result && (
         <div className="adm-ai-result">
           <div className="adm-ai-meta">
-            <span>
-              Target dianalisis: <strong>{result.target.label}</strong> ({result.target.count} laporan tercatat)
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span>
+                Target dianalisis: <strong>{result.target.label}</strong> (
+                {result.data.source_report_count ?? result.target.count} laporan)
+              </span>
+              {result.data.cached && (
+                <span className="adm-badge" style={{ background: '#e5e7eb', color: '#111827' }}>
+                  Ringkasan tersimpan
+                </span>
+              )}
+              {result.data.stale && (
+                <span
+                  className="adm-badge"
+                  style={{ background: '#fef3c7', color: '#92400e', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                >
+                  <AlertTriangle size={12} />
+                  Data berubah — pertimbangkan generate ulang
+                </span>
+              )}
             </span>
             <span>
               Model: <strong>{result.data.model}</strong> · {fmtDt(result.data.generated_at)} WIB
@@ -238,8 +308,39 @@ export default function AiSummaryPanel({ reports, onOpenReport, onUnauthorized }
 
       {!loading && !result && !error && (
         <div className="adm-ai-empty">
-          Pilih target akun atau produk di atas, lalu tekan <strong>Buat Ringkasan AI</strong> untuk melihat pola
+          Pilih target akun atau produk di atas, lalu tekan <strong>Ringkas dengan AI</strong> untuk melihat pola
           keluhan dan rekomendasi tindakan moderasi dari Gemini.
+        </div>
+      )}
+
+      {savedList.length > 0 && (
+        <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border-color, #e5e7eb)' }}>
+          <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: '#4b5563' }}>
+            Riwayat Ringkasan Tersimpan ({savedList.length})
+          </h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {savedList.map((item, idx) => {
+              const key = item.target_type && item.target_id ? `${item.target_type}:${item.target_id}` : ''
+              const matched = key ? groups.find((g) => g.key === key) : undefined
+              const label = matched
+                ? matched.label
+                : `${item.target_type === 'product' ? 'Produk' : 'Akun'} ${shortId(item.target_id)}`
+              const isSelected = !!key && key === activeKey
+              return (
+                <button
+                  key={key || idx}
+                  type="button"
+                  className={`adm-btn adm-btn-sm ${isSelected ? 'adm-btn-primary' : 'adm-btn-dark'}`}
+                  disabled={!matched || loading}
+                  onClick={() => { if (matched) setSelectedKey(matched.key) }}
+                  title={`Dibuat ${fmtDt(item.generated_at)} WIB (${item.source_report_count ?? '-'} laporan)`}
+                >
+                  <span>{label}</span>
+                  <span style={{ opacity: 0.75, fontSize: 11 }}>· {fmtDt(item.generated_at)}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
     </section>

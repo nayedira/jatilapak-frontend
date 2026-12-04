@@ -14,6 +14,7 @@ import {
   X,
 } from 'react-feather'
 import { authSession } from '../../lib/session'
+import { logoutSession } from '../../lib/api/auth'
 import { initials } from '../../lib/format'
 
 interface Props {
@@ -41,7 +42,7 @@ export default function AdminLayout({ title, pendingCount = 0, searchValue = '',
 
   function handleLogout() {
     if (window.confirm('Keluar dari Portal Admin JatiLapak?')) {
-      authSession.clear()
+      void logoutSession()
       navigate('/login', { replace: true })
     }
   }

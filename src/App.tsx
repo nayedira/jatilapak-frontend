@@ -14,6 +14,7 @@ import ChatRoomPage from './pages/ChatRoomPage'
 import ProfilePage from './pages/ProfilePage'
 import ProfileEditPage from './pages/ProfileEditPage'
 import MyListingsPage from './pages/MyListingsPage'
+import FavoritesPage from './pages/FavoritesPage'
 import ReviewsPage from './pages/ReviewsPage'
 import HelpPage from './pages/HelpPage'
 import RequireAdmin from './components/RequireAdmin'
@@ -41,6 +42,7 @@ export default function App() {
       <Route path="/profil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
       <Route path="/profil/ubah" element={<RequireAuth><ProfileEditPage /></RequireAuth>} />
       <Route path="/profil/lapak" element={<RequireAuth><MyListingsPage /></RequireAuth>} />
+      <Route path="/profil/favorit" element={<RequireAuth><FavoritesPage /></RequireAuth>} />
       <Route path="/profil/ulasan" element={<RequireAuth><ReviewsPage /></RequireAuth>} />
       <Route path="/bantuan" element={<RequireAuth><HelpPage /></RequireAuth>} />
 
