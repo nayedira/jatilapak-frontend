@@ -864,6 +864,11 @@ a.tile-photo { text-decoration: none; }
 .edit-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--text-primary); }
 .edit-input.locked { background: var(--border-subtle); opacity: 0.85; }
 .edit-input.locked input { color: var(--text-muted); }
+.edit-pw-toggle { flex: 0 0 auto; border: 0; background: transparent; padding: 4px; font: inherit; font-size: 12px; font-weight: 600; color: var(--brand); cursor: pointer; }
+.edit-pw-toggle:hover { opacity: 0.8; }
+.edit-pw-section { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--border-subtle); }
+.edit-pw-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.edit-pw-hint { margin: -6px 0 2px; font-size: 12px; color: var(--text-secondary); }
 .edit-textarea { min-height: 88px; padding: 12px; background: #fff; border: 1px solid var(--border-default); border-radius: 8px; font: inherit; font-size: 14px; resize: vertical; }
 .edit-actions { display: flex; gap: 16px; margin-top: 12px; }
 .edit-actions .btn { height: 48px; }

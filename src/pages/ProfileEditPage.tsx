@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Camera, User } from 'react-feather'
 import Button from '../components/Button'
-import { getProfile, updateProfile, uploadImage, validateImage, type UserProfile } from '../lib/api/profile'
+import { changePassword, getProfile, updateProfile, uploadImage, validateImage, type UserProfile } from '../lib/api/profile'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
 import { queryClient } from '../lib/queryClient'
@@ -17,6 +17,12 @@ export default function ProfileEditPage() {
   const [kontak, setKontak] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showCurrentPw, setShowCurrentPw] = useState(false)
+  const [showNewPw, setShowNewPw] = useState(false)
+  const [showConfirmPw, setShowConfirmPw] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -46,16 +52,60 @@ export default function ProfileEditPage() {
 
   async function save() {
     if (busy) return
-    setBusy(true)
     setError('')
+
+    const wantsPasswordChange = Boolean(currentPassword || newPassword || confirmPassword)
+    if (wantsPasswordChange) {
+      if (!currentPassword) {
+        setError('Masukkan kata sandi saat ini untuk mengubah kata sandi.')
+        return
+      }
+      if (!newPassword) {
+        setError('Masukkan kata sandi baru.')
+        return
+      }
+      const newPwBytes = new TextEncoder().encode(newPassword).length
+      if ([...newPassword].length < 8 || newPwBytes > 72) {
+        setError('Kata sandi baru wajib 8-72 karakter.')
+        return
+      }
+      if (newPassword !== confirmPassword) {
+        setError('Konfirmasi kata sandi baru tidak cocok.')
+        return
+      }
+      if (newPassword === currentPassword) {
+        setError('Kata sandi baru tidak boleh sama dengan kata sandi saat ini.')
+        return
+      }
+    }
+
+    const nextBio = bio.trim() || null
+    const nextKontak = kontak.trim() || null
+    const origBio = (profile?.bio ?? '').trim() || null
+    const origKontak = (profile?.kontak_darurat ?? '').trim() || null
+    const profileChanged = Boolean(file) || nextBio !== origBio || nextKontak !== origKontak
+
+    setBusy(true)
     try {
-      let photoUrl = profile?.foto_profil_url ?? null
-      if (file) photoUrl = (await uploadImage(file, 'profile')).url
-      await updateProfile({ foto_profil_url: photoUrl, bio: bio.trim() || null, kontak_darurat: kontak.trim() || null })
-      void queryClient.invalidateQueries({ queryKey: ['profile'] })
-      navigate('/profil', { replace: true, state: { notice: 'Profil berhasil diperbarui.' } })
+      if (wantsPasswordChange) {
+        await changePassword({ current_password: currentPassword, new_password: newPassword })
+      }
+      if (profileChanged || !wantsPasswordChange) {
+        let photoUrl = profile?.foto_profil_url ?? null
+        if (file) photoUrl = (await uploadImage(file, 'profile')).url
+        await updateProfile({ foto_profil_url: photoUrl, bio: nextBio, kontak_darurat: nextKontak })
+        void queryClient.invalidateQueries({ queryKey: ['profile'] })
+      }
+
+      const notice = wantsPasswordChange && profileChanged
+        ? 'Profil dan kata sandi berhasil diperbarui.'
+        : wantsPasswordChange
+          ? 'Kata sandi berhasil diperbarui.'
+          : 'Profil berhasil diperbarui.'
+
+      navigate('/profil', { replace: true, state: { notice } })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gagal menyimpan profil. Coba lagi.')
+      setError(err instanceof ApiError ? err.message : 'Gagal menyimpan perubahan. Coba lagi.')
     } finally {
       setBusy(false)
     }
@@ -109,11 +159,63 @@ export default function ProfileEditPage() {
             value={kontak} onChange={(e) => setKontak(e.target.value)} /></div>
         </div>
 
-        <div className="edit-field">
-          <label htmlFor="pw">Kata Sandi Baru</label>
-          <div className="edit-input locked"><input id="pw" disabled placeholder="Masukkan Password Baru" /></div>
-          <small>Kosongkan jika tidak ingin mengubah kata sandi.</small>
-        </div>
+        <section className="edit-pw-section" aria-label="Ubah Kata Sandi">
+          <h2 className="edit-pw-title">Ubah Kata Sandi</h2>
+          <p className="edit-pw-hint">Kosongkan bagian ini jika tidak ingin mengubah kata sandi.</p>
+
+          <div className="edit-field">
+            <label htmlFor="current-pw">Kata Sandi Saat Ini</label>
+            <div className="edit-input">
+              <input
+                id="current-pw"
+                type={showCurrentPw ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Masukkan kata sandi saat ini"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
+              <button type="button" className="edit-pw-toggle" onClick={() => setShowCurrentPw((s) => !s)}>
+                {showCurrentPw ? 'Sembunyi' : 'Lihat'}
+              </button>
+            </div>
+          </div>
+
+          <div className="edit-field">
+            <label htmlFor="new-pw">Kata Sandi Baru</label>
+            <div className="edit-input">
+              <input
+                id="new-pw"
+                type={showNewPw ? 'text' : 'password'}
+                autoComplete="new-password"
+                maxLength={72}
+                placeholder="Minimal 8 karakter"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+              <button type="button" className="edit-pw-toggle" onClick={() => setShowNewPw((s) => !s)}>
+                {showNewPw ? 'Sembunyi' : 'Lihat'}
+              </button>
+            </div>
+          </div>
+
+          <div className="edit-field">
+            <label htmlFor="confirm-pw">Konfirmasi Kata Sandi Baru</label>
+            <div className="edit-input">
+              <input
+                id="confirm-pw"
+                type={showConfirmPw ? 'text' : 'password'}
+                autoComplete="new-password"
+                maxLength={72}
+                placeholder="Ulangi kata sandi baru"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+              <button type="button" className="edit-pw-toggle" onClick={() => setShowConfirmPw((s) => !s)}>
+                {showConfirmPw ? 'Sembunyi' : 'Lihat'}
+              </button>
+            </div>
+          </div>
+        </section>
 
         {error && <p className="field-error" role="alert">{error}</p>}
 

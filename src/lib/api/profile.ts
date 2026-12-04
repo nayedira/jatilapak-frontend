@@ -19,6 +19,9 @@ export const getProfile = () => request<UserProfile>('GET', '/users/profile', un
 export const updateProfile = (b: { foto_profil_url?: string | null; bio?: string | null; kontak_darurat?: string | null }) =>
   request<UserProfile>('PUT', '/users/profile', b, tok())
 
+export const changePassword = (b: { current_password: string; new_password: string }) =>
+  request<null>('PUT', '/users/password', b, tok())
+
 // ---- unggah gambar (maks 2 MB; jpg/png/webp) ----
 export type UploadPurpose = 'product' | 'profile' | 'report'
 const MAX_BYTES = 2 * 1024 * 1024

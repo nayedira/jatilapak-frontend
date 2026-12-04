@@ -57,6 +57,14 @@ export function mockProfileRoute(method: string, path: string, body: unknown): O
     }
     return ok(profile)
   }
+  if (method === 'PUT' && p === '/users/password') {
+    const cur = String(b.current_password ?? '')
+    const next = String(b.new_password ?? '')
+    if (!cur || !next) return { status: 400, message: 'Kata sandi saat ini dan kata sandi baru wajib diisi.', code: 'VALIDATION_ERROR' }
+    if (next.length < 8 || next.length > 72) return { status: 400, message: 'Kata sandi baru wajib 8-72 karakter.', code: 'PASSWORD_INVALID' }
+    if (cur === next) return { status: 400, message: 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.', code: 'VALIDATION_ERROR' }
+    return ok(null)
+  }
 
   if (method === 'POST' && p === '/uploads/images') return ok({ url: String(b.url), public_id: uuid() }, 201)
 
