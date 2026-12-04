@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, Check, MapPin, MessageCircle, Package, Shield, Star, X } from 'react-feather'
-import { useNotifications } from '../contexts/NotificationContext'
+import { useNotifications } from '../contexts/useNotifications'
 import type { NotificationItem, NotificationType } from '../lib/api/notifications'
 import { fmtListTime } from '../lib/format'
 

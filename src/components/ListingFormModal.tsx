@@ -20,14 +20,21 @@ interface Props {
   onSaved: (message: string) => void
 }
 
-export default function ListingFormModal({ open, product, onClose, onSaved }: Props) {
-  const [title, setTitle] = useState('')
-  const [desc, setDesc] = useState('')
-  const [category, setCategory] = useState('')
-  const [price, setPrice] = useState('')
-  const [condition, setCondition] = useState<Condition>('Used')
-  const [status, setStatus] = useState<'Available' | 'Sold'>('Available')
-  const [photos, setPhotos] = useState<Photo[]>([])
+export default function ListingFormModal(props: Props) {
+  if (!props.open) return null
+  return <ListingFormBody key={props.product?.product_id ?? 'new'} {...props} />
+}
+
+function ListingFormBody({ product, onClose, onSaved }: Props) {
+  const [title, setTitle] = useState(() => product?.judul_produk ?? '')
+  const [desc, setDesc] = useState(() => product?.deskripsi_produk ?? '')
+  const [category, setCategory] = useState(() => product?.kategori ?? '')
+  const [price, setPrice] = useState(() => (product ? String(product.harga) : ''))
+  const [condition, setCondition] = useState<Condition>(() => product?.kondisi_barang ?? 'Used')
+  const [status, setStatus] = useState<'Available' | 'Sold'>(() => product?.status_stok ?? 'Available')
+  const [photos, setPhotos] = useState<Photo[]>(() =>
+    (product?.fotos ?? []).slice().sort((a, b) => a.urutan - b.urutan).map((f) => ({ key: f.foto_id, url: f.url })),
+  )
   const [uploading, setUploading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -38,23 +45,10 @@ export default function ListingFormModal({ open, product, onClose, onSaved }: Pr
   const categoryInactive = !!category && !catLoading && !catError && !categories.some((c) => c.nama === category)
 
   useEffect(() => {
-    if (!open) return
-    setTitle(product?.judul_produk ?? '')
-    setDesc(product?.deskripsi_produk ?? '')
-    setCategory(product?.kategori ?? '')
-    setPrice(product ? String(product.harga) : '')
-    setCondition(product?.kondisi_barang ?? 'Used')
-    setStatus(product?.status_stok ?? 'Available')
-    setPhotos((product?.fotos ?? []).slice().sort((a, b) => a.urutan - b.urutan).map((f) => ({ key: f.foto_id, url: f.url })))
-    setError('')
-  }, [open, product])
-
-  useEffect(() => {
-    if (!open) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, busy, onClose])
+  }, [busy, onClose])
 
   async function onFiles(files: FileList | null) {
     if (!files || !files.length) return
@@ -108,7 +102,6 @@ export default function ListingFormModal({ open, product, onClose, onSaved }: Pr
     }
   }
 
-  if (!open) return null
   return (
     <div className="layer">
       <div className="layer-overlay" onClick={busy ? undefined : onClose} />

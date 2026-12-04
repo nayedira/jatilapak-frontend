@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Flag, X } from 'react-feather'
 import { ApiError } from '../lib/api/client'
 import { createReport, REPORT_REASONS, type ReportReason } from '../lib/api/chat'
@@ -12,13 +12,16 @@ interface Props {
   onDone: (message: string) => void
 }
 
-export default function ReportModal({ open, targetType, targetId, onClose, onDone }: Props) {
+export default function ReportModal(props: Props) {
+  if (!props.open) return null
+  return <ReportModalBody {...props} />
+}
+
+function ReportModalBody({ targetType, targetId, onClose, onDone }: Props) {
   const [reason, setReason] = useState<ReportReason | ''>('')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => { if (open) { setReason(''); setText(''); setError('') } }, [open])
 
   async function submit() {
     if (!reason || busy) return
@@ -36,7 +39,6 @@ export default function ReportModal({ open, targetType, targetId, onClose, onDon
     }
   }
 
-  if (!open) return null
   return (
     <div className="layer">
       <div className="layer-overlay" onClick={onClose} />

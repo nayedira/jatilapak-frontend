@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, MapPin, Search, X } from 'react-feather'
 import { listMeetingPoints, type MeetingPoint } from '../lib/api/products'
 import { ApiError } from '../lib/api/client'
@@ -13,28 +14,18 @@ interface Props {
 }
 
 export default function CodSheet({ open, busy, onClose, onConfirm }: Props) {
-  const [points, setPoints] = useState<MeetingPoint[]>([])
-  const [selected, setSelected] = useState('')
+  const [selectedId, setSelectedId] = useState('')
   const [q, setQ] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
 
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    setLoading(true)
-    setError('')
-    listMeetingPoints()
-      .then((m) => {
-        if (cancelled) return
-        const list = Array.isArray(m) ? m : m.items ?? []
-        setPoints(list)
-        setSelected((s) => s || list[0]?.location_id || '')
-      })
-      .catch((e) => { if (!cancelled) setError(e instanceof ApiError ? e.message : 'Gagal memuat titik temu.') })
-      .finally(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [open])
+  const mpQuery = useQuery<MeetingPoint[]>({
+    queryKey: ['meeting-points'],
+    enabled: open,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const m = await listMeetingPoints()
+      return Array.isArray(m) ? m : m.items ?? []
+    },
+  })
 
   useEffect(() => {
     if (!open) return
@@ -43,6 +34,8 @@ export default function CodSheet({ open, busy, onClose, onConfirm }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  const points = useMemo(() => mpQuery.data ?? [], [mpQuery.data])
+  const selected = selectedId || points[0]?.location_id || ''
   const shown = useMemo(
     () => points.filter((p) => p.nama_titik_temu.toLowerCase().includes(q.trim().toLowerCase())),
     [points, q],
@@ -51,6 +44,11 @@ export default function CodSheet({ open, busy, onClose, onConfirm }: Props) {
   const mapsUrl = chosen
     ? `https://www.google.com/maps/search/?api=1&query=${chosen.latitude},${chosen.longitude}`
     : undefined
+
+  const loading = mpQuery.isPending
+  const error = mpQuery.error
+    ? (mpQuery.error instanceof ApiError ? mpQuery.error.message : 'Gagal memuat titik temu.')
+    : ''
 
   if (!open) return null
   return (
@@ -75,7 +73,7 @@ export default function CodSheet({ open, busy, onClose, onConfirm }: Props) {
           className="compact"
           points={shown.length > 0 ? shown : points}
           selectedId={selected}
-          onSelect={setSelected}
+          onSelect={setSelectedId}
           height={168}
           interactive
           accent="red"
@@ -88,7 +86,7 @@ export default function CodSheet({ open, busy, onClose, onConfirm }: Props) {
           {!loading && !error && shown.length === 0 && <p className="empty">Lokasi tidak ditemukan.</p>}
           {shown.map((p) => (
             <button key={p.location_id} role="radio" aria-checked={selected === p.location_id}
-              className="cod-option" onClick={() => setSelected(p.location_id)}>
+              className="cod-option" onClick={() => setSelectedId(p.location_id)}>
               <span className="avatar"><MapPin size={20} color="#110E0F" /></span>
               <span className="cod-option-text">
                 <strong>{p.nama_titik_temu}</strong>

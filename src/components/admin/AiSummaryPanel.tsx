@@ -86,12 +86,14 @@ export default function AiSummaryPanel({ reports, onOpenReport, onUnauthorized }
 
   // Muat ringkasan tersimpan untuk target aktif tanpa memanggil Gemini (404 = belum ada).
   useEffect(() => {
-    if (!activeGroup) { setResult(null); return }
+    if (!activeGroup) return
     let cancelled = false
-    setError('')
     getReportAiSummary(activeGroup.targetType, activeGroup.targetId)
       .then((data) => {
-        if (!cancelled) setResult({ target: activeGroup, data: { ...data, cached: true } })
+        if (!cancelled) {
+          setError('')
+          setResult({ target: activeGroup, data: { ...data, cached: true } })
+        }
       })
       .catch((err) => {
         if (cancelled) return
@@ -99,6 +101,7 @@ export default function AiSummaryPanel({ reports, onOpenReport, onUnauthorized }
           onUnauthorized()
           return
         }
+        setError('')
         setResult(null)
       })
     return () => { cancelled = true }
