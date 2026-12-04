@@ -168,7 +168,7 @@ function ListingFormBody({ product, onClose, onSaved }: Props) {
           <div className="lf-line">
             <span className="lf-label">Status Ketersediaan</span>
             <div className="seg" role="radiogroup" aria-label="Status ketersediaan">
-              <button type="button" role="radio" aria-checked={status === 'Sold'} className={status === 'Sold' ? 'on' : ''} onClick={() => setStatus('Sold')}>Habis</button>
+              <button type="button" role="radio" aria-checked={status === 'Sold'} className={status === 'Sold' ? 'on' : ''} onClick={() => setStatus('Sold')}>Terjual</button>
               <button type="button" role="radio" aria-checked={status === 'Available'} className={status === 'Available' ? 'on' : ''} onClick={() => setStatus('Available')}>Tersedia</button>
             </div>
           </div>

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, ExternalLink, Image as ImageIcon, MapPin, MoreVertical, Paperclip, Send } from 'react-feather'
+import { ArrowLeft, ChevronRight, ExternalLink, Image as ImageIcon, MapPin, MoreVertical, Send } from 'react-feather'
 import CodSheet from '../components/CodSheet'
 import ReviewModal from '../components/ReviewModal'
 import ReportModal from '../components/ReportModal'
@@ -12,6 +12,7 @@ import {
 import { ApiError } from '../lib/api/client'
 import { connectChat, type ChatEvent, type ChatSocket } from '../lib/chatSocket'
 import { authSession } from '../lib/session'
+import { queryClient } from '../lib/queryClient'
 import { fmtDayLabel, fmtTime, initials, sameDay } from '../lib/format'
 import { uuid } from '../lib/uuid'
 
@@ -154,6 +155,7 @@ export default function ChatRoomPage() {
     ids.forEach((i) => readSent.current.add(i))
     socketRef.current?.markRead(ids)
     setMessages((p) => p.map((m) => (ids.includes(m.chat_id) ? { ...m, status_baca: 'Read' } : m)))
+    void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] })
   }, [messages, conn, me])
 
   // ---- scroll ----
@@ -198,7 +200,7 @@ export default function ChatRoomPage() {
   }, [notice])
 
   // ---- kirim pesan ----
-  const peer = room ? counterpartOf(room, me) : { id: '', name: '' }
+  const peer = room ? counterpartOf(room, me) : { id: '', name: '', avatar: null }
 
   async function deliver(text: string, clientId: string) {
     if (!room) return
@@ -276,7 +278,7 @@ export default function ChatRoomPage() {
   async function submitReview(score: number, text: string) {
     if (!room) return
     // Kontrak mewajibkan teks ulasan (min 1 karakter); desain menyebutnya opsional.
-    await createReview(room.product_id, score, text || 'Tanpa ulasan tertulis.')
+    await createReview(room.product_id, score, text || 'Tanpa ulasan tertulis.', peer.id || undefined)
     setReviewOpen(false)
     setNotice('Ulasan dan rating berhasil dikirim.')
   }
@@ -298,7 +300,9 @@ export default function ChatRoomPage() {
       <button className="icon-plain" aria-label="Kembali" onClick={() => navigate('/pesan')}>
         <ArrowLeft size={24} color="#110E0F" />
       </button>
-      <div className="avatar big">{room ? initials(peer.name) : ''}</div>
+      <div className="avatar big">
+        {peer.avatar ? <img src={peer.avatar} alt="" /> : room ? initials(peer.name) : ''}
+      </div>
       <div className="chat-who">
         <p className="chat-name">{room ? peer.name : '…'}</p>
         <p className="chat-status">Mahasiswa terverifikasi</p>
@@ -416,9 +420,6 @@ export default function ChatRoomPage() {
       {notice && <div className="toast chat" role="status">{notice}</div>}
 
       <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send() }}>
-        <button type="button" className="sq-btn" aria-label="Lampirkan file (belum tersedia)" disabled title="Lampiran belum tersedia">
-          <Paperclip size={18} color="#fff" />
-        </button>
         <input className="chat-field" placeholder="Tulis pesan…" aria-label="Tulis pesan" maxLength={2000}
           value={draft} onChange={(e) => setDraft(e.target.value)} />
         <button type="submit" className="sq-btn" aria-label="Kirim" disabled={!draft.trim()}>

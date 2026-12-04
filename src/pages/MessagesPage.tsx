@@ -59,11 +59,13 @@ export default function MessagesPage() {
         )}
 
         {shown.map((r) => {
-          const { name } = counterpartOf(r, me)
+          const { name, avatar } = counterpartOf(r, me)
           const unread = (r.unread_count ?? 0) > 0
           return (
             <Link key={r.room_id} to={`/chat/${r.room_id}`} state={{ room: r }} className="conv-row">
-              <div className="avatar"><User size={22} color="#110E0F" /></div>
+              <div className="avatar">
+                {avatar ? <img src={avatar} alt="" /> : <User size={22} color="#110E0F" />}
+              </div>
               <div className="conv-main">
                 <p className="conv-name">{r.product?.judul_produk ?? name}</p>
                 <p className="conv-last">{r.last_message?.teks_pesan ?? 'Belum ada pesan'}</p>
