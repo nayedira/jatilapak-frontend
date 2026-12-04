@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, Edit, Image as ImageIcon, Plus, Trash2 } from 'react-feather'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ListingFormModal from '../components/ListingFormModal'
 import { deleteProduct, listMyProducts } from '../lib/api/profile'
-import type { PageMeta, Product } from '../lib/api/products'
+import type { Product } from '../lib/api/products'
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
 import { queryClient } from '../lib/queryClient'
@@ -24,11 +25,6 @@ export default function MyListingsPage() {
   const navigate = useNavigate()
   const [filter, setFilter] = useState<Filter>('all')
   const [page, setPage] = useState(1)
-  const [items, setItems] = useState<Product[]>([])
-  const [meta, setMeta] = useState<PageMeta | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState(false)
@@ -37,20 +33,18 @@ export default function MyListingsPage() {
   const [editing, setEditing] = useState<Product | null>(null)
   const [notice, setNotice] = useState('')
 
+  const q = useQuery({
+    queryKey: ['my-listings', filter, page],
+    queryFn: () => listMyProducts({ status: filter === 'all' ? undefined : filter, page, limit: PAGE_SIZE }),
+    placeholderData: keepPreviousData,
+  })
+
   useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError('')
-    listMyProducts({ status: filter === 'all' ? undefined : filter, page, limit: PAGE_SIZE })
-      .then((d) => { if (cancelled) return; setItems(d.items); setMeta(d.meta ?? null); setSelected(new Set()) })
-      .catch((err) => {
-        if (cancelled) return
-        if (err instanceof ApiError && err.httpStatus === 401) { authSession.clear(); navigate('/login', { replace: true }); return }
-        setError(err instanceof ApiError ? err.message : 'Gagal memuat listing. Coba lagi.')
-      })
-      .finally(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [filter, page, reloadKey, navigate])
+    if (q.error instanceof ApiError && q.error.httpStatus === 401) {
+      authSession.clear()
+      navigate('/login', { replace: true })
+    }
+  }, [q.error, navigate])
 
   useEffect(() => {
     if (!notice) return
@@ -58,6 +52,12 @@ export default function MyListingsPage() {
     return () => clearTimeout(t)
   }, [notice])
 
+  const items = q.data?.items ?? []
+  const meta = q.data?.meta ?? null
+  const loading = q.isPending
+  const error = q.error
+    ? (q.error instanceof ApiError ? q.error.message : 'Gagal memuat listing. Coba lagi.')
+    : ''
   const total = meta?.total ?? 0
   const totalPages = meta?.total_page ?? 1
   const allSelected = items.length > 0 && selected.size === items.length
@@ -65,9 +65,17 @@ export default function MyListingsPage() {
   const toggle = (id: string) =>
     setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
-  function changeFilter(f: Filter) { setFilter(f); setPage(1) }
+  function changeFilter(f: Filter) { setFilter(f); setPage(1); setSelected(new Set()) }
+  function changePage(next: number) { setPage(next); setSelected(new Set()) }
   function openEdit(p: Product) { setEditing(p); setFormOpen(true) }
   function openCreate() { setEditing(null); setFormOpen(true) }
+
+  function invalidateAll() {
+    void queryClient.invalidateQueries({ queryKey: ['my-listings'] })
+    void queryClient.invalidateQueries({ queryKey: ['products'] })
+    void queryClient.invalidateQueries({ queryKey: ['recommendations'] })
+    void queryClient.invalidateQueries({ queryKey: ['profile', 'counts'] })
+  }
 
   async function doDelete() {
     const ids = [...selected]
@@ -76,14 +84,12 @@ export default function MyListingsPage() {
     const failed = results.filter((r) => r.status === 'rejected').length
     setDeleting(false)
     setConfirm(false)
+    setSelected(new Set())
     setNotice(failed ? `${ids.length - failed} listing dihapus, ${failed} gagal.` : `${ids.length} listing dihapus.`)
     const remaining = total - (ids.length - failed)
     const lastPage = Math.max(1, Math.ceil(remaining / PAGE_SIZE))
     if (page > lastPage) setPage(lastPage)
-    void queryClient.invalidateQueries({ queryKey: ['products'] })
-    void queryClient.invalidateQueries({ queryKey: ['recommendations'] })
-    void queryClient.invalidateQueries({ queryKey: ['profile', 'counts'] })
-    setReloadKey((k) => k + 1)
+    invalidateAll()
   }
 
   return (
@@ -158,15 +164,15 @@ export default function MyListingsPage() {
           </div>
         )}
         <nav className="pager" aria-label="Halaman">
-          <button className="pager-nav" aria-label="Halaman sebelumnya" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+          <button className="pager-nav" aria-label="Halaman sebelumnya" disabled={page <= 1} onClick={() => changePage(page - 1)}>
             <ArrowLeft size={18} color="#fff" />
           </button>
           <span>
             {pageWindow(page, totalPages).map((n) => (
-              <button key={n} aria-current={n === page ? 'page' : undefined} className={n === page ? 'cur' : ''} onClick={() => setPage(n)}>{n}</button>
+              <button key={n} aria-current={n === page ? 'page' : undefined} className={n === page ? 'cur' : ''} onClick={() => changePage(n)}>{n}</button>
             ))}
           </span>
-          <button className="pager-nav" aria-label="Halaman berikutnya" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+          <button className="pager-nav" aria-label="Halaman berikutnya" disabled={page >= totalPages} onClick={() => changePage(page + 1)}>
             <ArrowRight size={18} color="#fff" />
           </button>
         </nav>
@@ -180,10 +186,7 @@ export default function MyListingsPage() {
         onSaved={(msg) => {
           setFormOpen(false)
           setNotice(msg)
-          void queryClient.invalidateQueries({ queryKey: ['products'] })
-          void queryClient.invalidateQueries({ queryKey: ['recommendations'] })
-          void queryClient.invalidateQueries({ queryKey: ['profile', 'counts'] })
-          setReloadKey((k) => k + 1)
+          invalidateAll()
         }} />
     </div>
   )

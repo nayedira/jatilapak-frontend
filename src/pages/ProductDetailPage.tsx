@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Bookmark, Flag, Image as ImageIcon, User } from 'react-feather'
 import {
   addFavorite,
@@ -7,7 +8,6 @@ import {
   getSellerRating,
   getSimilarProducts,
   removeFavorite,
-  type Product,
   type ProductDetail,
   type ProductPhoto,
   type ReviewSummary,
@@ -15,6 +15,7 @@ import {
 import { ApiError } from '../lib/api/client'
 import { authSession } from '../lib/session'
 import { openRoom } from '../lib/api/chat'
+import { queryClient } from '../lib/queryClient'
 import ReportModal from '../components/ReportModal'
 import ProductTile from '../components/ProductTile'
 
@@ -77,65 +78,49 @@ export default function ProductDetailPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [product, setProduct] = useState<ProductDetail | null>(null)
-  const [favorited, setFavorited] = useState(false)
   const [favBusy, setFavBusy] = useState(false)
-  const [similar, setSimilar] = useState<Product[]>([])
-  const [rating, setRating] = useState<ReviewSummary | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [opening, setOpening] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
 
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/katalog'))
 
-  // Produk (wajib)
-  useEffect(() => {
-    if (!id) return
-    let cancelled = false
-    setLoading(true)
-    setError('')
-    setSimilar([])
-    getProduct(id)
-      .then((p) => {
-        if (cancelled) return
-        setProduct(p)
-        setFavorited(Boolean(p.is_favorited))
-      })
-      .catch((err) => {
-        if (cancelled) return
-        if (err instanceof ApiError && err.httpStatus === 401) {
-          authSession.clear()
-          navigate('/login', { replace: true })
-          return
-        }
-        setError(
-          err instanceof ApiError && err.httpStatus === 404
-            ? 'Produk tidak ditemukan atau sudah dihapus.'
-            : err instanceof ApiError ? err.message : 'Gagal memuat produk. Coba lagi.',
-        )
-      })
-      .finally(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [id, navigate])
+  const productQuery = useQuery({
+    queryKey: ['product', id],
+    queryFn: () => getProduct(id!),
+    enabled: Boolean(id),
+  })
 
-  // Rating penjual dan produk serupa (pelengkap: gagal tidak menghalangi halaman)
+  const product = productQuery.data ?? null
   const sellerId = product?.user_id
   const productId = product?.product_id
+
+  const ratingQuery = useQuery({
+    queryKey: ['seller-rating', sellerId],
+    queryFn: () => getSellerRating(sellerId!),
+    enabled: Boolean(sellerId),
+  })
+
+  const similarQuery = useQuery({
+    queryKey: ['product-similar', productId],
+    queryFn: () => getSimilarProducts(productId!, 6),
+    enabled: Boolean(productId),
+  })
+
   useEffect(() => {
-    if (!sellerId || !productId) return
-    let cancelled = false
-    getSellerRating(sellerId).then((r) => { if (!cancelled) setRating(r) }).catch(() => {})
-    getSimilarProducts(productId, 6)
-      .then((items) => { if (!cancelled) setSimilar(items) })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [sellerId, productId])
+    if (productQuery.error instanceof ApiError && productQuery.error.httpStatus === 401) {
+      authSession.clear()
+      navigate('/login', { replace: true })
+    }
+  }, [productQuery.error, navigate])
 
   useEffect(() => {
     if (!notice) return
     const t = setTimeout(() => setNotice(''), 3000)
     return () => clearTimeout(t)
   }, [notice])
+
+  const favorited = Boolean(product?.is_favorited)
 
   async function toggleFavorite() {
     if (!product || favBusy) return
@@ -144,7 +129,11 @@ export default function ProductDetailPage() {
       const res = favorited
         ? await removeFavorite(product.product_id)
         : await addFavorite(product.product_id)
-      setFavorited(res.is_favorited)
+      queryClient.setQueryData<ProductDetail>(['product', id], (old) =>
+        old ? { ...old, is_favorited: res.is_favorited } : old,
+      )
+      void queryClient.invalidateQueries({ queryKey: ['favorites'] })
+      void queryClient.invalidateQueries({ queryKey: ['profile', 'counts'] })
       setNotice(res.is_favorited ? 'Produk disimpan ke favorit.' : 'Produk dihapus dari favorit.')
     } catch (err) {
       if (err instanceof ApiError && err.httpStatus === 401) {
@@ -155,6 +144,20 @@ export default function ProductDetailPage() {
       setNotice(err instanceof ApiError ? err.message : 'Gagal memperbarui favorit.')
     } finally {
       setFavBusy(false)
+    }
+  }
+
+  async function startChat() {
+    if (!product || opening) return
+    setOpening(true)
+    try {
+      const room = await openRoom(product.product_id)
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] })
+      navigate(`/chat/${room.room_id}`, { state: { room } })
+    } catch (err) {
+      setNotice(err instanceof ApiError ? err.message : 'Gagal membuka chat. Coba lagi.')
+    } finally {
+      setOpening(false)
     }
   }
 
@@ -180,21 +183,15 @@ export default function ProductDetailPage() {
     </header>
   )
 
-    const [opening, setOpening] = useState(false)
-    const [reportOpen, setReportOpen] = useState(false)
+  const loading = productQuery.isPending
+  const error = productQuery.error
+    ? (productQuery.error instanceof ApiError && productQuery.error.httpStatus === 404
+        ? 'Produk tidak ditemukan atau sudah dihapus.'
+        : productQuery.error instanceof ApiError
+          ? productQuery.error.message
+          : 'Gagal memuat produk. Coba lagi.')
+    : ''
 
-    async function startChat() {
-      if (!product || opening) return
-      setOpening(true)
-      try {
-        const room = await openRoom(product.product_id)
-        navigate(`/chat/${room.room_id}`, { state: { room } })
-      } catch (err) {
-        setNotice(err instanceof ApiError ? err.message : 'Gagal membuka chat. Coba lagi.')
-      } finally {
-        setOpening(false)
-      }
-    }
   if (loading) {
     return (
       <div className="app-shell">
@@ -220,6 +217,8 @@ export default function ProductDetailPage() {
     )
   }
 
+  const similar = similarQuery.data ?? []
+  const rating = ratingQuery.data ?? null
   const me = authSession.user()?.user_id
   const isOwner = product.user_id === me
   const sold = product.status_stok === 'Sold'
@@ -281,7 +280,7 @@ export default function ProductDetailPage() {
           {opening ? 'Membuka…' : chatLabel}
         </button>
       </div>
-        <ReportModal open={reportOpen} targetType="product" targetId={product.product_id}
+      <ReportModal open={reportOpen} targetType="product" targetId={product.product_id}
         onClose={() => setReportOpen(false)} onDone={setNotice} />
     </div>
   )
